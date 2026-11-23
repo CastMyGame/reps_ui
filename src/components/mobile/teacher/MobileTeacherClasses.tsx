@@ -9,10 +9,11 @@ import { Employee, Student } from "../../../types/school";
 import { TeacherOverviewDto } from "../../../types/responses";
 import MobileTeacherShell from "./MobileTeacherShell";
 import "../mobile.css";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 const MobileTeacherClasses = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const [overview, setOverview] = useState<TeacherOverviewDto>({});
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
@@ -78,6 +79,10 @@ const MobileTeacherClasses = () => {
       <h2 className="mobile-greeting">My classes</h2>
       <p className="mobile-intro">View the students connected to each of your classes.</p>
       {loading ? <div className="mobile-loading" role="status"><CircularProgress size={28} /> Loading your classes</div> : error ? <div className="mobile-error" role="alert">{error} <button type="button" onClick={() => void loadClasses()}>Retry classes</button></div> : <>
+        <section aria-label="Student enrollment">
+          <button type="button" onClick={() => navigate("/m/teacher/add-student", { state: { studentMode: "existing" } })}>Enroll existing student</button>
+          <button type="button" onClick={() => navigate("/m/teacher/add-student", { state: { studentMode: "new" } })}>Create and enroll new student</button>
+        </section>
         {rosterLoading && <p role="status">Refreshing student names…</p>}
         {rosterError && <div className="mobile-error" role="alert">{rosterError} <button type="button" onClick={() => overview.teacher && void loadStudents(overview.teacher)}>Retry student names</button></div>}
         {classes.length === 0 ? <div className="mobile-class-empty"><GroupsRoundedIcon /><strong>No classes yet</strong><span>Create a class, then add students to build your roster.</span><button type="button" onClick={() => setShowEditor(true)}>Create your first class</button></div> : <div className="mobile-class-list">{classes.map((classItem) => <article className="mobile-class-card" key={`${classItem.className}-${classItem.classPeriod}`}><div className="mobile-class-card-heading"><div><strong>{classItem.className}</strong><span>Period {classItem.classPeriod}</span></div><small>{classItem.classRoster?.length ?? 0} students</small></div><div className="mobile-class-roster">{(classItem.classRoster ?? []).map((email) => { const student = studentByEmail.get(email); return <span key={email}>{student ? `${student.firstName} ${student.lastName}` : email}</span>; })}</div></article>)}</div>}

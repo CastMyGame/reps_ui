@@ -4,6 +4,7 @@ import axios from "axios";
 import { get } from "../../../utils/api/api";
 import MobileTeacherHome from "./MobileTeacherHome";
 import MobileTeacherClasses from "./MobileTeacherClasses";
+import MobileTeacherAddStudent from "./MobileTeacherAddStudent";
 jest.mock("axios");
 jest.mock("../../../utils/api/api", () => ({ get: jest.fn() }));
 jest.mock("../../../utils/jsonData", () => ({ baseUrl: "http://127.0.0.1:1" }));
@@ -122,4 +123,44 @@ test("older mobile profile responses cannot restore removed roster names", async
   await act(async () => { finish({ data: [student] }); });
   expect(screen.getByText("0 students")).toBeInTheDocument();
   expect(screen.queryByText("Synthetic Child", { selector: ".mobile-class-roster span" })).not.toBeInTheDocument();
+});
+
+test.each([
+  ["/m/teacher", "Enroll existing student", "existing"],
+  ["/m/teacher", "Create and enroll new student", "new"],
+  ["/m/teacher/classes", "Enroll existing student", "existing"],
+  ["/m/teacher/classes", "Create and enroll new student", "new"],
+])("mobile %s opens %s and refreshes classes and home after enrollment", async (entry, action, mode) => {
+  let current = teacher([classItem]);
+  (get as jest.Mock).mockImplementation(() => Promise.resolve({ teacher: current }));
+  (axios.post as jest.Mock).mockImplementation(url => Promise.resolve({ data: url.includes("newStudent") ? { student } : [student] }));
+  (axios.put as jest.Mock).mockImplementation((_, payload) => {
+    current = { ...current, classes: [payload.classToUpdate], rosterRevision: 1 };
+    return Promise.resolve({ data: current });
+  });
+  const HomeLink = () => { const navigate = useNavigate(); return <button onClick={() => navigate("/m/teacher")}>Back home</button>; };
+  render(<MemoryRouter initialEntries={[entry]}><Routes>
+    <Route path="/m/teacher" element={<MobileTeacherHome />} />
+    <Route path="/m/teacher/classes" element={<><HomeLink /><MobileTeacherClasses /></>} />
+    <Route path="/m/teacher/add-student" element={<MobileTeacherAddStudent />} />
+  </Routes></MemoryRouter>);
+  fireEvent.click(await screen.findByRole("button", { name: new RegExp(`^${action}`) }));
+  expect(screen.getByLabelText("Student option")).toHaveValue(mode);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Add student to class" })).toBeEnabled());
+  if (mode === "existing") {
+    fireEvent.change(screen.getByLabelText("Existing student"), { target: { value: student.studentEmail } });
+  } else {
+    fireEvent.change(screen.getByLabelText("First name"), { target: { value: student.firstName } });
+    fireEvent.change(screen.getByLabelText("Last name"), { target: { value: student.lastName } });
+    fireEvent.change(screen.getByLabelText("Student email"), { target: { value: student.studentEmail } });
+    fireEvent.change(screen.getByLabelText("Grade"), { target: { value: "8" } });
+  }
+  fireEvent.click(screen.getByRole("button", { name: "Add student to class" }));
+  fireEvent.click(await screen.findByRole("button", { name: "View my classes" }));
+  expect(await screen.findByText("Synthetic Child", { selector: ".mobile-class-roster span" })).toBeInTheDocument();
+  expect(screen.getByText("1 students")).toBeInTheDocument();
+  expect((axios.post as jest.Mock).mock.calls.filter(([url]) => url.includes("newStudent"))).toHaveLength(mode === "new" ? 1 : 0);
+  fireEvent.click(screen.getByRole("button", { name: "Back home" }));
+  const summary = await screen.findByRole("region", { name: "Your classroom" });
+  expect(within(summary).getByText("student").previousSibling).toHaveTextContent("1");
 });

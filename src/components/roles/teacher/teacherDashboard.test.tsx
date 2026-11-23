@@ -14,7 +14,7 @@ jest.mock("src/components/globalComponents/updatedLanding/navigation-loggedIn", 
 }));
 jest.mock("./teacherOverview", () => ({ __esModule: true, default: ({ students }: any) =>
   <div aria-label="Overview students">{students.map((s: any) => `${s.firstName} ${s.lastName}`).join(", ")}</div> }));
-jest.mock("./teacherStudentPanel", () => () => null);
+jest.mock("./teacherStudentPanel", () => ({ __esModule: true, default: ({ data }: any) => <div aria-label="Class rosters">{data.teacher.classes.flatMap((c: any) => c.classRoster).join(", ")}</div> }));
 jest.mock("./FTCpanel", () => () => null);
 jest.mock("src/components/globalComponents/referrals/createPunishmentPanel", () => () => null);
 jest.mock("src/components/globalComponents/referrals/globalPunishmentPanel", () => () => null);
@@ -145,4 +145,52 @@ test("deleting the only class restores the first-class action and clears dashboa
     expect(screen.getByRole("button", { name: "Create your first class" })).toBeInTheDocument();
     expect(screen.getByLabelText("Overview students")).toBeEmptyDOMElement();
   } finally { confirm.mockRestore(); }
+});
+
+test("desktop existing-student entry enrolls without creation and refreshes roster names and counts", async () => {
+  let current = employee([{ ...classItem, classRoster: [] }]);
+  (get as jest.Mock).mockImplementation(() => Promise.resolve({ teacher: current }));
+  (axios.put as jest.Mock).mockImplementation((_, payload) => {
+    current = { ...current, rosterRevision: 1, classes: [payload.classToUpdate] };
+    return Promise.resolve({ data: current });
+  });
+  render(<TeacherDashboard />);
+  fireEvent.click(await screen.findByRole("button", { name: "Enroll existing student" }));
+  await waitFor(() => expect(screen.getByLabelText("Existing student")).toBeEnabled());
+  fireEvent.change(screen.getByLabelText("Existing student"), { target: { value: student.studentEmail } });
+  fireEvent.click(screen.getByRole("button", { name: "Add student to class" }));
+  await screen.findByText("All set");
+  expect(axios.post).not.toHaveBeenCalledWith(expect.stringContaining("newStudent"), expect.anything(), expect.anything());
+  fireEvent.click(screen.getByRole("button", { name: "View my classes" }));
+  expect(screen.getByLabelText("Class rosters")).toHaveTextContent(student.studentEmail);
+  expect(screen.getByRole("button", { name: "Create and enroll new student" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Dashboard" }));
+  await waitFor(() => expect(screen.getByLabelText("Overview students")).toHaveTextContent("Synthetic Child"));
+  expect(screen.getByLabelText("Classroom counts")).toHaveTextContent("1 class · 1 student");
+});
+
+test("desktop new-student entry retries failed enrollment without recreating and refreshes the overview", async () => {
+  let current = employee([{ ...classItem, classRoster: [] }]);
+  (get as jest.Mock).mockImplementation(() => Promise.resolve({ teacher: current }));
+  (axios.post as jest.Mock).mockImplementation(url => Promise.resolve({ data: url.includes("newStudent") ? { student } : [student] }));
+  (axios.put as jest.Mock).mockRejectedValueOnce({ response: { status: 409 } }).mockImplementation((_, payload) => {
+    current = { ...current, rosterRevision: 1, classes: [payload.classToUpdate] };
+    return Promise.resolve({ data: current });
+  });
+  render(<TeacherDashboard />);
+  fireEvent.click(await screen.findByRole("button", { name: "Create and enroll new student" }));
+  fireEvent.change(screen.getByLabelText("First name"), { target: { value: student.firstName } });
+  fireEvent.change(screen.getByLabelText("Last name"), { target: { value: student.lastName } });
+  fireEvent.change(screen.getByLabelText("Student email"), { target: { value: student.studentEmail } });
+  fireEvent.change(screen.getByLabelText("Grade"), { target: { value: "8" } });
+  await waitFor(() => expect(screen.getByRole("button", { name: "Add student to class" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Add student to class" }));
+  await screen.findByRole("alert");
+  expect(screen.getByLabelText("Student email")).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Retry enrollment" }));
+  await screen.findByText("All set");
+  expect((axios.post as jest.Mock).mock.calls.filter(([url]) => url.includes("newStudent"))).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "Dashboard" }));
+  await waitFor(() => expect(screen.getByLabelText("Overview students")).toHaveTextContent("Synthetic Child"));
+  expect(screen.getByLabelText("Classroom counts")).toHaveTextContent("1 class · 1 student");
 });

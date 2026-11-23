@@ -24,6 +24,7 @@ import { Employee, Student } from "src/types/school.js";
 import { TeacherOverviewDto } from "src/types/responses.js";
 import { TeacherAssignmentTemplatesPanel } from "src/components/globalComponents/components/generic-components/teacherAssignmentTemplateModel";
 import TrackedBehaviorPanel from "src/components/globalComponents/trackedBehaviorPanel";
+import StudentEnrollmentForm, { EnrollmentMode } from "src/components/globalComponents/components/generic-components/StudentEnrollmentForm";
 
 const TeacherDashboard = () => {
   const [loggedIn, setLoggedIn] = useState(true);
@@ -40,6 +41,7 @@ const TeacherDashboard = () => {
   const overviewRequest = useRef(0);
   const [openNotificationDrawer, setOpenNotificationDrawer] = useState(false);
   const [panelName, setPanelName] = useState("overview");
+  const [enrollmentMode, setEnrollmentMode] = useState<EnrollmentMode>("existing");
   const [modalType, setModalType] = useState("");
   const [isDropdownOpen, setIsDropdownOpen] = useState("");
 
@@ -173,6 +175,11 @@ const TeacherDashboard = () => {
   function renderPanels() {
     return (
       <>
+        {["overview", "student", "classUpdate"].includes(panelName) && <section aria-label="Student enrollment">
+          <button type="button" onClick={() => { setEnrollmentMode("existing"); setPanelName("studentEnrollment"); }}>Enroll existing student</button>
+          <button type="button" onClick={() => { setEnrollmentMode("new"); setPanelName("studentEnrollment"); }}>Create and enroll new student</button>
+        </section>}
+        {panelName === "studentEnrollment" && <StudentEnrollmentForm initialMode={enrollmentMode} onEnrolled={handleUpdated} onViewClasses={() => setPanelName("student")} />}
         {panelName === "overview" && !teacher?.classes?.length && <section aria-labelledby="first-class-heading">
           <h2 id="first-class-heading">No classes yet</h2>
           <p>Create a class, then add students to build your roster.</p>
