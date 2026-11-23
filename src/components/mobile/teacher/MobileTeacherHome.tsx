@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import CampaignRoundedIcon from "@mui/icons-material/CampaignRounded";
 import GroupsRoundedIcon from "@mui/icons-material/GroupsRounded";
@@ -20,15 +20,26 @@ const MobileTeacherHome = () => {
   const [overview, setOverview] = useState<TeacherOverviewDto>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const requestId = useRef(0);
 
-  useEffect(() => {
-    const loadOverview = async () => {
-      try { setOverview(await get("DTO/v1/TeacherOverviewData")); }
-      catch (err) { console.error("Unable to load mobile teacher overview", err); setError("We could not load your classes. Pull down to try again."); }
-      finally { setLoading(false); }
-    };
-    loadOverview();
+  const loadOverview = useCallback(async () => {
+    const request = ++requestId.current;
+    setLoading(true);
+    setError("");
+    try {
+      const response: TeacherOverviewDto = await get("DTO/v1/TeacherOverviewData");
+      if (!response?.teacher) throw new Error("Missing teacher overview");
+      if (request === requestId.current) setOverview(response);
+    } catch {
+      if (request === requestId.current) setError("We could not load your classroom. Please try again.");
+    } finally {
+      if (request === requestId.current) setLoading(false);
+    }
   }, []);
+  useEffect(() => {
+    void loadOverview();
+    return () => { requestId.current++; };
+  }, [loadOverview]);
 
   const studentCount = useMemo(() => new Set(overview.teacher?.classes?.flatMap((item) => item.classRoster ?? []) ?? []).size, [overview.teacher?.classes]);
   const teacherName = overview.teacher?.firstName || sessionStorage.getItem("userName") || "Teacher";
@@ -46,7 +57,12 @@ const MobileTeacherHome = () => {
       <button className="mobile-primary-action" type="button" onClick={() => navigate("/m/teacher/shout-out")}>
         <CampaignRoundedIcon aria-hidden="true" /><span><strong>Give a shout-out</strong><small>Celebrate positive behavior now</small></span><ArrowForwardRoundedIcon aria-hidden="true" />
       </button>
-      {loading ? <div className="mobile-loading" aria-live="polite"><CircularProgress size={28} /> Loading your classroom</div> : error ? <p className="mobile-error" role="alert">{error}</p> : <>
+      {loading ? <div className="mobile-loading" role="status"><CircularProgress size={28} /> Loading your classroom</div> : error ? <div className="mobile-error" role="alert">{error} <button type="button" onClick={() => void loadOverview()}>Retry classroom</button></div> : <>
+        {classCount === 0 && <section className="mobile-class-empty">
+          <h3>No classes yet</h3>
+          <p>Create a class, then add students to build your roster.</p>
+          <button type="button" onClick={() => navigate("/m/teacher/classes", { state: { createFirstClass: true } })}>Create your first class</button>
+        </section>}
         <section className="mobile-section" aria-labelledby="classroom-summary"><h3 id="classroom-summary">Your classroom</h3>
           <div className="mobile-summary-grid">
             <div className="mobile-summary-item"><GroupsRoundedIcon aria-hidden="true" /><strong>{classCount}</strong><span>{classCount === 1 ? "class" : "classes"}</span></div>

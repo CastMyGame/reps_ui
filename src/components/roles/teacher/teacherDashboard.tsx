@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Drawer from "@mui/material/Drawer";
 import CreatePunishmentPanel from "src/components/globalComponents/referrals/createPunishmentPanel";
 import TeacherStudentPanel from "src/components/roles/teacher/teacherStudentPanel";
@@ -20,7 +20,7 @@ import { ManageSpottersPopup } from "src/components/globalComponents/components/
 import ClassUpdate from "src/components/globalComponents/components/generic-components/classUpdate";
 import { baseUrl } from "src/utils/jsonData";
 import axios from "axios";
-import { ClassRoster, Employee, Student } from "src/types/school.js";
+import { Employee, Student } from "src/types/school.js";
 import { TeacherOverviewDto } from "src/types/responses.js";
 import { TeacherAssignmentTemplatesPanel } from "src/components/globalComponents/components/generic-components/teacherAssignmentTemplateModel";
 import TrackedBehaviorPanel from "src/components/globalComponents/trackedBehaviorPanel";
@@ -28,14 +28,20 @@ import TrackedBehaviorPanel from "src/components/globalComponents/trackedBehavio
 const TeacherDashboard = () => {
   const [loggedIn, setLoggedIn] = useState(true);
   const [data, setData] = useState<TeacherOverviewDto>({});
-  const [teacher, setTeacher] = useState<Employee>();
-  const [emailList, setEmailList] = useState([]);
+  const teacher = data.teacher;
+  const classCount = teacher?.classes?.length ?? 0;
+  const studentCount = new Set(teacher?.classes?.flatMap(c => c.classRoster ?? []) ?? []).size;
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [students, setStudents] = useState<Student[]>([]);
+  const [rosterLoading, setRosterLoading] = useState(false);
+  const [rosterError, setRosterError] = useState("");
+  const rosterRequest = useRef(0);
+  const overviewRequest = useRef(0);
   const [openNotificationDrawer, setOpenNotificationDrawer] = useState(false);
   const [panelName, setPanelName] = useState("overview");
   const [modalType, setModalType] = useState("");
   const [isDropdownOpen, setIsDropdownOpen] = useState("");
-  const [studentList, setStudentList] = useState([]);
-  const [filteredStudentList, setFilteredStudentList] = useState([]); // Filtered list of students
 
   useEffect(() => {
     if (sessionStorage.getItem("Authorization") === null) {
@@ -45,64 +51,57 @@ const TeacherDashboard = () => {
     }
   }, []);
 
-  const url = `${baseUrl}/student/v1/allStudents`;
-
-  useEffect(() => {
-    const headers = {
-      Authorization: "Bearer " + sessionStorage.getItem("Authorization"),
-    };
-    axios
-      .get(url, { headers }) // Pass the headers option with the JWT token
-      .then(function (response) {
-        setStudentList(response.data);
-      })
-      .catch(function (error) {
-        console.error(error);
+  const loadStudents = useCallback(async (employee: Employee) => {
+    const request = ++rosterRequest.current;
+    const emails = Array.from(new Set(employee.classes?.flatMap(c => c.classRoster ?? []) ?? []));
+    setStudents([]);
+    setRosterError("");
+    setRosterLoading(emails.length > 0);
+    if (!emails.length) return;
+    try {
+      const response = await axios.post(`${baseUrl}/student/v1/getByEmailList`, emails, {
+        headers: { Authorization: `Bearer ${sessionStorage.getItem("Authorization")}` },
       });
-  }, [url]);
+      if (!Array.isArray(response.data)) throw new Error("Invalid roster response");
+      if (request === rosterRequest.current) setStudents(response.data);
+    } catch {
+      if (request === rosterRequest.current) setRosterError("We could not load your student names. Your saved classes are unchanged.");
+    } finally {
+      if (request === rosterRequest.current) setRosterLoading(false);
+    }
+  }, []);
+
+  const loadOverview = useCallback(async () => {
+    const request = ++overviewRequest.current;
+    setLoading(true);
+    setError("");
+    try {
+      const response: TeacherOverviewDto = await get("DTO/v1/TeacherOverviewData");
+      if (!response?.teacher) throw new Error("Missing teacher overview");
+      if (request !== overviewRequest.current) return;
+      setData(response);
+      void loadStudents(response.teacher);
+    } catch {
+      if (request === overviewRequest.current) setError("We could not load your dashboard. Please try again.");
+    } finally {
+      if (request === overviewRequest.current) setLoading(false);
+    }
+  }, [loadStudents]);
 
   useEffect(() => {
-    const fetchPunishmentData = async () => {
-      try {
-        const response = await get(`DTO/v1/TeacherOverviewData`);
-        if (
-          !response.teacher.classes ||
-          response.teacher.classes.length === 0
-        ) {
-          // No classes: still set data so the overview renders empty graphs
-          setData(response);
-          setEmailList([]);
-          setTeacher(response.teacher);
-        } else {
-          setData(response);
-          setEmailList(response.teacher.classes);
-          setTeacher(response.teacher);
-        }
-      } catch (err) {
-        console.error("Error happens here: ", err);
-        setData({}); // Ensure data is cleared on error
-      }
-    };
-    if (panelName === "overview") {
-      fetchPunishmentData();
-    }
-    // Close modal on panel change
+    if (panelName === "overview") void loadOverview();
     setModalType("");
-  }, [panelName]);
+  }, [panelName, loadOverview]);
 
-  // Filter the studentList based on the emailList
-  useEffect(() => {
-    if (studentList.length > 0 && emailList.length > 0) {
-      // Flatten the classRoster arrays into a single array of emails
-      const allEmails = emailList.flatMap((classItem: ClassRoster) =>
-        classItem.classRoster.map((student: string) => student),
-      );
-      const filteredStudents = studentList.filter((student: Student) =>
-        allEmails.includes(student.studentEmail),
-      );
-      setFilteredStudentList(filteredStudents);
-    }
-  }, [studentList, emailList]);
+  useEffect(() => () => {
+    overviewRequest.current++;
+    rosterRequest.current++;
+  }, []);
+
+  const handleUpdated = (updated: Employee) => {
+    setData(current => ({ ...current, teacher: updated }));
+    void loadStudents(updated);
+  };
 
   const toggleNotificationDrawer = (open: boolean) => {
     setOpenNotificationDrawer(open);
@@ -161,21 +160,30 @@ const TeacherDashboard = () => {
 
   // Extracted function for readability
   function renderTeacherPanel() {
-    if (!data || Object.keys(data).length === 0) {
-      return <LoadingWheelPanel />;
-    }
+    if (loading) return <div role="status">Loading your dashboard…<LoadingWheelPanel /></div>;
+    if (error) return <div role="alert">{error} <button type="button" onClick={() => void loadOverview()}>Retry dashboard</button></div>;
 
-    return <div className="teacher-panel">{renderPanels()}</div>;
+    return <div className="teacher-panel">
+      {rosterLoading && <p role="status">Refreshing student names…</p>}
+      {rosterError && <div role="alert">{rosterError} <button type="button" onClick={() => teacher && void loadStudents(teacher)}>Retry student names</button></div>}
+      {renderPanels()}
+    </div>;
   }
 
   function renderPanels() {
     return (
       <>
+        {panelName === "overview" && !teacher?.classes?.length && <section aria-labelledby="first-class-heading">
+          <h2 id="first-class-heading">No classes yet</h2>
+          <p>Create a class, then add students to build your roster.</p>
+          <button type="button" onClick={() => setPanelName("classUpdate")}>Create your first class</button>
+        </section>}
+        {panelName === "overview" && <p aria-label="Classroom counts">{classCount} {classCount === 1 ? "class" : "classes"} · {studentCount} {studentCount === 1 ? "student" : "students"}</p>}
         {panelName === "overview" && data && (
           <TeacherOverviewPanel
             setPanelName={setPanelName}
             data={data}
-            students={filteredStudentList}
+            students={students}
           />
         )}
         {panelName === "student" && (
@@ -195,7 +203,7 @@ const TeacherDashboard = () => {
         {panelName === "spendPoints" && <SpendPage data={data} />}
         {panelName === "trackedBehavior" && <TrackedBehaviorPanel setPanelName={setPanelName} data={data} />}
         {panelName === "classUpdate" && (
-          <ClassUpdate setPanelName={setPanelName} teacher={teacher} onUpdated={updated => { setTeacher(updated); setData(current => ({ ...current, teacher: updated })); }} />
+          <ClassUpdate setPanelName={setPanelName} teacher={teacher} onUpdated={handleUpdated} />
         )}
         {panelName === "assignmentTemplates" && (
           <TeacherAssignmentTemplatesPanel />
