@@ -30,7 +30,7 @@ function setup(password = "private-passphrase") {
 }
 function setupLink() {
   window.history.replaceState(null, "", "/set-password#synthetic-setup-link");
-  render(<SetPassword />); setup();
+  render(<MemoryRouter><SetPassword /></MemoryRouter>); setup();
 }
 
 test.each([
@@ -83,7 +83,7 @@ test("setup pending lock, uncertain response and retry preserve form and credent
 });
 
 test("school credential requires nonblank identity even on programmatic submit", () => {
-  render(<SetPassword />); setup();
+  render(<MemoryRouter><SetPassword /></MemoryRouter>); setup();
   fireEvent.change(screen.getByLabelText(/^REPS username/), { target: { value: "   " } });
   fireEvent.change(screen.getByLabelText(/^School setup credential/), { target: { value: "   " } });
   fireEvent.submit(screen.getByRole("form"));
@@ -181,7 +181,7 @@ test.each<LoginKind>(["desktop","mobile","legacy"])("%s 200 authentication rejec
 });
 
 test("setup controls support label association, keyboard focus and mobile-sized content without a fixed modal", () => {
-  render(<SetPassword />);
+  render(<MemoryRouter><SetPassword /></MemoryRouter>);
   const username=screen.getByLabelText(/^REPS username/);
   userEvent.tab(); expect(username).toHaveFocus();
   userEvent.tab(); expect(screen.getByLabelText(/^School setup credential/)).toHaveFocus();

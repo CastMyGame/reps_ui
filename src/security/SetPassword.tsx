@@ -1,32 +1,89 @@
-import { FormEvent, useLayoutEffect, useRef, useState } from "react";
+import { FormEvent, useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Alert, Box, Button, Container, TextField } from "@mui/material";
 import axios from "axios";
 import { baseUrl } from "../utils/jsonData";
 import { passwordGuidance, passwordValidation, setupFailure } from "./accountAccessFeedback";
-// Read and remove the bearer fragment once. Never store it in browser storage or send it in a URL.
+const readFragment = () => window.location.hash || (window.location.href.includes("#") ? "#" : "");
+const missingLink = "No setup credential was supplied. Open your latest setup email or enter a new school setup credential.";
+function fragmentContext(fragment: string) {
+  const value = fragment.slice(1);
+  const valid = /^[A-Za-z0-9_-]{1,128}$/.test(value);
+  return {
+    credential: valid ? value : "",
+    emailLink: !!fragment,
+    message: fragment && !valid
+      ? "This setup link is incomplete or malformed. Request new setup instructions or ask your school administrator to reissue it."
+      : "",
+  };
+}
+// Bearer authority stays in this component only, including same-tab replacements.
 export default function SetPassword({ legacyToken }: { legacyToken?: string }) {
+  const location = useLocation();
   const legacy = legacyToken !== undefined;
-  const [credential, setCredential] = useState(() =>
-    legacyToken ?? window.location.hash.slice(1),
-  );
-  useLayoutEffect(() => {
-    if (window.location.hash)
-      window.history.replaceState(
-        null,
-        "",
-        window.location.pathname + window.location.search,
-      );
-  }, []);
-  const [emailLink] = useState(() => legacy || !!credential);
+  const initial = legacy
+    ? { credential: legacyToken, emailLink: true, message: legacyToken ? "" : missingLink }
+    : fragmentContext(readFragment());
+  const [credential, setCredential] = useState(initial.credential);
+  const [emailLink, setEmailLink] = useState(initial.emailLink);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(initial.message);
   const [complete, setComplete] = useState(false);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
+  const generation = useRef(0);
+  const [renderedGeneration, setRenderedGeneration] = useState(0);
+  const mounted = useRef(false);
+  const fragmentActive = useRef(!legacy && !!readFragment());
+  const previousRoute = useRef<string>();
+  const previousLegacy = useRef(legacyToken);
+  const replaceContext = useCallback((next: ReturnType<typeof fragmentContext>, hasFragment: boolean) => {
+    generation.current++;
+    setRenderedGeneration(generation.current);
+    fragmentActive.current = hasFragment;
+    lock.current = false;
+    setCredential(next.credential);
+    setEmailLink(next.emailLink);
+    setUsername(""); setPassword(""); setConfirmation("");
+    setMessage(next.message); setComplete(false); setBusy(false);
+  }, []);
+  const adoptFragment = useCallback(() => {
+    const fragment = readFragment();
+    const next = fragmentContext(fragment);
+    replaceContext({ ...next, message: fragment ? next.message : missingLink }, !!fragment);
+    if (fragment) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+  }, [replaceContext]);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    setRenderedGeneration(generation.current);
+    const changed = (event: HashChangeEvent) => {
+      if (legacy) return;
+      // A router effect may already have consumed this event's fragment. Do not
+      // clear its new context or resurrect an older queued hashchange event.
+      if (readFragment()) adoptFragment();
+      else if (fragmentActive.current && !new URL(event.newURL || window.location.href).hash) adoptFragment();
+    };
+    window.addEventListener("hashchange", changed);
+    return () => { mounted.current = false; generation.current++; window.removeEventListener("hashchange", changed); };
+  }, [legacy, adoptFragment]);
+  useLayoutEffect(() => {
+    const route = location.key + location.pathname + location.search;
+    const navigated = previousRoute.current !== undefined && previousRoute.current !== route;
+    previousRoute.current = route;
+    if (legacy) {
+      if (previousLegacy.current !== legacyToken)
+        replaceContext({ credential: legacyToken, emailLink: true, message: legacyToken ? "" : missingLink }, false);
+      previousLegacy.current = legacyToken;
+      if (readFragment()) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    } else if (readFragment()) adoptFragment();
+    else if (navigated && !location.hash) adoptFragment();
+  }, [location.key, location.pathname, location.search, location.hash, legacy, legacyToken, adoptFragment, replaceContext]);
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (!legacy && readFragment()) { adoptFragment(); return; }
+    if (renderedGeneration !== generation.current) return;
     if (lock.current || complete) return;
     const validation = passwordValidation(password, confirmation);
     if (validation) {
@@ -34,12 +91,16 @@ export default function SetPassword({ legacyToken }: { legacyToken?: string }) {
       return;
     }
     if (!credential.trim() || (!emailLink && !username.trim())) {
-      setMessage("Enter your REPS username and school setup credential, or use the complete link from your latest setup email.");
+      setMessage(emailLink
+        ? "This setup link has no usable credential. Request new setup instructions or open the complete link from your latest setup email."
+        : "Enter your REPS username and school setup credential, or use the complete link from your latest setup email.");
       return;
     }
     lock.current = true;
     setBusy(true);
     setMessage("");
+    const attempt = generation.current;
+    const currentAttempt = () => mounted.current && attempt === generation.current;
     try {
       const response = legacy
         ? await axios.post(`${baseUrl}/reset-password`, { token: credential, newPassword: password })
@@ -48,16 +109,16 @@ export default function SetPassword({ legacyToken }: { legacyToken?: string }) {
         credential,
         newPassword: password,
       });
+      if (!currentAttempt()) return;
       if (response.status !== (legacy ? 200 : 204)) throw new Error("Unconfirmed setup response");
       setCredential("");
       setPassword("");
       setConfirmation("");
       setComplete(true);
     } catch (error) {
-      setMessage(setupFailure(error));
+      if (currentAttempt()) setMessage(setupFailure(error));
     } finally {
-      lock.current = false;
-      setBusy(false);
+      if (currentAttempt()) { lock.current = false; setBusy(false); }
     }
   }
   return (

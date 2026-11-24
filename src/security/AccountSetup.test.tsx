@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router-dom";
 import { StrictMode } from "react";
 import {
   act,
@@ -35,7 +36,7 @@ test("fragment survives strict rendering, is removed from URL and is sent only i
   (axios.post as jest.Mock).mockResolvedValue({ status: 204 });
   render(
     <StrictMode>
-      <SetPassword />
+      <MemoryRouter><SetPassword /></MemoryRouter>
     </StrictMode>,
   );
   expect(window.location.hash).toBe("");
@@ -57,7 +58,7 @@ test("fragment survives strict rendering, is removed from URL and is sent only i
 });
 test("school credential needs username and never grants a session", async () => {
   (axios.post as jest.Mock).mockResolvedValue({ status: 204 });
-  render(<SetPassword />);
+  render(<MemoryRouter><SetPassword /></MemoryRouter>);
   fireEvent.change(screen.getByLabelText(/^REPS username/), {
     target: { value: "school-login-id" },
   });
@@ -82,7 +83,7 @@ test("expired or used credential gives recovery instructions without leaking pro
     response: { status: 400, data: "sensitive-internal-reason" },
   });
   window.history.replaceState(null, "", "/set-password#synthetic-token");
-  render(<SetPassword />);
+  render(<MemoryRouter><SetPassword /></MemoryRouter>);
   passwords();
   fireEvent.click(screen.getByRole("button", { name: "Save password" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -93,7 +94,7 @@ test("expired or used credential gives recovery instructions without leaking pro
   ).not.toBeInTheDocument();
 });
 test("mismatched password never submits", () => {
-  render(<SetPassword />);
+  render(<MemoryRouter><SetPassword /></MemoryRouter>);
   fireEvent.change(screen.getByLabelText(/^REPS username/), {
     target: { value: "school-id" },
   });
