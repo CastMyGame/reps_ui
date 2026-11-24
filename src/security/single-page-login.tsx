@@ -1,8 +1,7 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Avatar from "@mui/material/Avatar";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
-import Snackbar, { SnackbarCloseReason } from "@mui/material/Snackbar";
 import MuiAlert from "@mui/material/Alert";
 import Link from "@mui/material/Link";
 import Grid from "@mui/material/Grid";
@@ -17,9 +16,7 @@ import { useNavigate } from "react-router-dom";
 import { ContactUsModal } from "./contactUsModal";
 import ChatIcon from "@mui/icons-material/Chat";
 import "./modal.css";
-import ForgotPassword from "./forgotPassword";
-import { loginRole } from "../utils/accountAdministration";
-import { CircularProgress } from "@mui/material";
+import { confirmedLogin, loginFailure } from "./accountAccessFeedback";
 
 type CopyrightProps = {
   readonly sx?: object; // Accept the sx prop
@@ -52,6 +49,8 @@ const defaultTheme = createTheme();
 
 export default function SinglePageSignIn() {
   const [warningToast, setWarningToast] = useState(false);
+  const [loginMessage, setLoginMessage] = useState("");
+  const loginPending = useRef(false);
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
@@ -87,71 +86,32 @@ export default function SinglePageSignIn() {
 
   const [login, setLogin] = useState(true);
 
-  const handleCloseSnackbar = (
-    event: React.SyntheticEvent<any, Event> | Event, // For Snackbar
-    reason: SnackbarCloseReason
-  ) => {
-    if (reason === "clickaway") {
-      return;
-    }
-
-    setWarningToast(false);
-  };
-
-  // This wrapper function is for the Alert component to match the expected type
-  const handleAlertClose = (event: React.SyntheticEvent<Element, Event>) => {
-    setWarningToast(false);
-  };
-
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (loginPending.current) return;
     const data = new FormData(event.currentTarget);
-    const payload = {
-      username: data.get("username"),
-      password: data.get("password"),
-    };
+    const username = String(data.get("username") ?? "").trim();
+    const password = String(data.get("password") ?? "");
+    if (!username || !password) { setLoginMessage("Enter your username and password."); setWarningToast(true); return; }
+    loginPending.current = true;
     setLoading(true);
-
+    setWarningToast(false);
     try {
-      const res = await axios.post(`${baseUrl}/auth`, payload);
-      if (res.data?.userModel) {
-        const token = res.data.response;
-        const userName = res.data.userModel.firstName;
-        const schoolName = res.data.userModel.school ?? res.data.userModel.schoolName ?? "";
-        const email = res.data.userModel.username;
-        const role = loginRole(res.data.userModel);
-        sessionStorage.setItem("Authorization", token);
-        sessionStorage.setItem("loginMethod", "PASSWORD");
-        sessionStorage.setItem("userName", userName);
-        sessionStorage.setItem("schoolName", schoolName);
-        sessionStorage.setItem("email", email);
-        sessionStorage.setItem("role", role);
-
-        routeChange(role);
-        setLogin(false);
-        setModalType("login");
-      } else {
-        // Handle the case where the expected data is missing
-        console.error(
-          "Data or userModel is null or undefined in the response."
-        );
-        // You can set a warning or error state here if needed
-        setLoading(false);
-        setWarningToast(true);
-        setTimeout(() => {
-          setWarningToast(false);
-        }, 2000);
-      }
-    } catch (error) {
-
-      setLoading(false);
-      setWarningToast(true);
-      setTimeout(() => {
-        setWarningToast(false);
-      }, 2000);
-      //
-      // Handle the error as needed
-    }
+      const res = await axios.post(`${baseUrl}/auth`, { username, password });
+      const confirmed = confirmedLogin(res.data);
+      if (!confirmed) { setLoginMessage(loginFailure()); setWarningToast(true); return; }
+      const { user, token, role } = confirmed;
+      sessionStorage.setItem("Authorization", token);
+      sessionStorage.setItem("loginMethod", "PASSWORD");
+      sessionStorage.setItem("userName", user.firstName || user.username);
+      sessionStorage.setItem("schoolName", user.school ?? user.schoolName ?? "");
+      sessionStorage.setItem("email", user.username);
+      sessionStorage.setItem("role", role);
+      routeChange(role);
+      setLogin(false);
+      setModalType("login");
+    } catch (error) { setLoginMessage(loginFailure(error)); setWarningToast(true); }
+    finally { loginPending.current = false; setLoading(false); }
   };
 
   const queryString = window.location.search;
@@ -198,13 +158,6 @@ export default function SinglePageSignIn() {
               marginLeft: "20%",
             }}
           >
-            {loading ? (
-              <CircularProgress
-                style={{ marginLeft: "40%", marginTop: "50%" }}
-                color="inherit"
-                size={70}
-              />
-            ) : (
               <div className="box-content">
                 <Avatar sx={{ m: 1, bgcolor: "grey" }}>
                   <LockOutlinedIcon />
@@ -217,6 +170,8 @@ export default function SinglePageSignIn() {
                 <Box
                   component="form"
                   onSubmit={handleSubmit}
+                  aria-label="Sign in with password"
+                  aria-busy={loading}
                   noValidate
                   sx={{ mt: 1 }}
                 >
@@ -225,20 +180,13 @@ export default function SinglePageSignIn() {
                     required
                     fullWidth
                     defaultValue={studentUser ?? ""}
+                    disabled={loading}
                     id="username"
                     label="Email Address"
                     name="username"
                     autoComplete="email"
                     autoFocus
-                    InputLabelProps={{
-                      sx: {
-                        "&.Mui-focused": {
-                          color: "white",
-                          marginTop: "-10px",
-                          fontSize: "18px",
-                        },
-                      },
-                    }}
+
                   />
                   <TextField
                     margin="normal"
@@ -247,49 +195,31 @@ export default function SinglePageSignIn() {
                     name="password"
                     label="Password"
                     type="password"
+                    disabled={loading}
                     id="password"
                     autoComplete="current-password"
-                    InputLabelProps={{
-                      sx: {
-                        "&.Mui-focused": {
-                          color: "white",
-                          marginTop: "-10px",
-                          fontSize: "18px",
-                        },
-                      },
-                    }}
+
                   />
                   {/* <FormControlLabel
               control={<Checkbox value="remember" color="primary" />}
               label="Remember me"
             /> */}
                   <br />
-                  <Snackbar
-                    open={warningToast}
-                    autoHideDuration={6000}
-                    onClose={handleCloseSnackbar}
-                  >
-                    <Alert
-                      onClose={handleAlertClose}
-                      severity="error"
-                      sx={{ width: "100%" }}
-                    >
-                      Email or Password is incorrect
-                    </Alert>
-                  </Snackbar>
+                  {warningToast && <Alert severity="error">{loginMessage}</Alert>}
                   <Button
                     type="submit"
+                    disabled={loading}
                     fullWidth
                     variant="contained"
                     sx={{ mt: 3, mb: 2 }}
                   >
-                    Sign In
+                    {loading ? "Signing in…" : "Sign In"}
                   </Button>
                   <Grid container>
                     <Grid item xs>
                       <button
-                        onClick={() => setModalType("reset")}
-                        style={{ color: "white" }}
+                        type="button"
+                        onClick={() => navigate("/forgot-password")}
                       >
                         Forgot password?
                       </button>
@@ -305,13 +235,12 @@ export default function SinglePageSignIn() {
                 </div>
                 <div style={{ color: "white" }}>Contact Us</div>
               </div>
-            )}
             {modalType === "contact" && (
               <ContactUsModal
                 setContactUsDisplayModal={setModalType}
               />
             )}
-            {modalType === "reset" && <ForgotPassword />}
+
           </Box>
 
           <Copyright sx={{ mt: 8, mb: 4 }} />

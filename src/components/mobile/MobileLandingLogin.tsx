@@ -1,5 +1,5 @@
-import { loginRole } from "../../utils/accountAdministration";
-import { useEffect, useState } from "react";
+import { confirmedLogin, loginFailure } from "../../security/accountAccessFeedback";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -14,6 +14,7 @@ const MobileLandingLogin = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const googleSignIn = useGoogleSignIn();
+  const loginPending = useRef(false);
 
   useEffect(() => {
     if (!window.matchMedia("(max-width: 767px), (pointer: coarse)").matches) {
@@ -31,22 +32,19 @@ const MobileLandingLogin = () => {
 
   const handlePasswordLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (loginPending.current || googleSignIn.pending) return;
+    const formData = new FormData(event.currentTarget);
+    const username = String(formData.get("username") ?? "").trim();
+    const password = String(formData.get("password") ?? "");
+    if (!username || !password) { setError("Enter your username and password."); return; }
+    loginPending.current = true;
     setError("");
     setLoading(true);
-
-    const formData = new FormData(event.currentTarget);
     try {
-      const response = await axios.post(`${baseUrl}/auth`, {
-        username: formData.get("username"),
-        password: formData.get("password"),
-      });
-      const user = response.data?.userModel;
-      const token = response.data?.response;
-      const role = user ? loginRole(user) : "";
-
-      if (!user || !token || !role) {
-        throw new Error("Invalid login response");
-      }
+      const response = await axios.post(`${baseUrl}/auth`, { username, password });
+      const confirmed = confirmedLogin(response.data);
+      if (!confirmed) { setError(loginFailure()); return; }
+      const { user, token, role } = confirmed;
 
       sessionStorage.setItem("Authorization", token);
       sessionStorage.setItem("loginMethod", "PASSWORD");
@@ -55,9 +53,10 @@ const MobileLandingLogin = () => {
       sessionStorage.setItem("email", user.username || "");
       sessionStorage.setItem("role", role);
       routeByRole(role);
-    } catch {
-      setError("Sign-in failed. Check your email and password. New or inactive accounts require school administrator activation first.");
+    } catch (error) {
+      setError(loginFailure(error));
     } finally {
+      loginPending.current = false;
       setLoading(false);
     }
   };
@@ -68,12 +67,12 @@ const MobileLandingLogin = () => {
       <p className="mobile-login-eyebrow">REPS DISCIPLINE</p>
       <h1>Welcome back</h1>
       <p>Sign in to manage the moments that matter at your school.</p>
-      <form className="mobile-login-form" onSubmit={handlePasswordLogin}>
+      <form className="mobile-login-form" onSubmit={handlePasswordLogin} aria-label="Sign in with password" aria-busy={loading}>
         <label htmlFor="mobile-username">Username or email</label>
-        <input id="mobile-username" name="username" type="text" autoComplete="username" required />
+        <input id="mobile-username" name="username" type="text" autoComplete="username" disabled={loading} required />
         <label htmlFor="mobile-password">Password</label>
-        <input id="mobile-password" name="password" type="password" autoComplete="current-password" required />
-        <button type="submit" className="mobile-login-submit" disabled={loading}>
+        <input id="mobile-password" name="password" type="password" autoComplete="current-password" disabled={loading} required />
+        <button type="submit" className="mobile-login-submit" disabled={loading || googleSignIn.pending}>
           {loading ? "Signing in…" : "Sign In"}
         </button>
         <a href="/set-password">Have a school setup credential?</a>
