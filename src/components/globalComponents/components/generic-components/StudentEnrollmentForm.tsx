@@ -1,4 +1,11 @@
-import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import {
+  FormEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import axios from "axios";
 import { get } from "src/utils/api/api";
 import { baseUrl } from "src/utils/jsonData";
@@ -11,6 +18,7 @@ import {
   requireSavedStudent,
   rosterError,
 } from "src/utils/roster";
+import "./StudentEnrollmentForm.css";
 
 export type EnrollmentMode = "new" | "existing";
 interface Props {
@@ -29,6 +37,8 @@ const StudentEnrollmentForm = ({
   onEnrolled,
   onViewClasses,
 }: Props) => {
+  const formId = useId();
+  const inputId = (name: string) => `${formId}-${name}`;
   const [mode, setMode] = useState<EnrollmentMode>(initialMode);
   const [students, setStudents] = useState<Student[]>([]);
   const [overview, setOverview] = useState<TeacherOverviewDto>({});
@@ -327,14 +337,16 @@ const StudentEnrollmentForm = ({
             ask your school administrator.
           </p>
         )}
-      <form className="mobile-form" onSubmit={submit}>
+      <form className="mobile-form student-enrollment-form" onSubmit={submit}>
         <fieldset
           disabled={submitting}
           style={{ border: 0, padding: 0, minWidth: 0 }}
         >
-          <label>
+          <label htmlFor={inputId("student-option")}>
             Student option
             <select
+              id={inputId("student-option")}
+              aria-label="Student option"
               value={mode}
               disabled={!!createdStudent}
               onChange={(e) => {
@@ -347,9 +359,11 @@ const StudentEnrollmentForm = ({
             </select>
           </label>
           {mode === "existing" ? (
-            <label>
+            <label htmlFor={inputId("existing-student")}>
               Existing student
               <select
+                id={inputId("existing-student")}
+                aria-label="Existing student"
                 required
                 value={existingEmail}
                 disabled={directoryLoading || !!directoryError}
@@ -368,34 +382,42 @@ const StudentEnrollmentForm = ({
               disabled={!!createdStudent}
               style={{ border: 0, padding: 0, minWidth: 0 }}
             >
-              <label>
+              <label htmlFor={inputId("first-name")}>
                 First name
                 <input
+                  id={inputId("first-name")}
+                  aria-label="First name"
                   required
                   value={form.firstName}
                   onChange={(e) => updateField("firstName", e.target.value)}
                 />
               </label>
-              <label>
+              <label htmlFor={inputId("last-name")}>
                 Last name
                 <input
+                  id={inputId("last-name")}
+                  aria-label="Last name"
                   required
                   value={form.lastName}
                   onChange={(e) => updateField("lastName", e.target.value)}
                 />
               </label>
-              <label>
+              <label htmlFor={inputId("student-email")}>
                 Student email
                 <input
+                  id={inputId("student-email")}
+                  aria-label="Student email"
                   required
                   type="email"
                   value={form.email}
                   onChange={(e) => updateField("email", e.target.value)}
                 />
               </label>
-              <label>
+              <label htmlFor={inputId("grade")}>
                 Grade
                 <select
+                  id={inputId("grade")}
+                  aria-label="Grade"
                   required
                   value={form.grade}
                   onChange={(e) => updateField("grade", e.target.value)}
@@ -410,9 +432,11 @@ const StudentEnrollmentForm = ({
               </label>
             </fieldset>
           )}
-          <label>
+          <label htmlFor={inputId("class")}>
             Class
             <select
+              id={inputId("class")}
+              aria-label="Class"
               required
               value={classChoice}
               disabled={classLoading || !!classError}
@@ -429,9 +453,11 @@ const StudentEnrollmentForm = ({
           </label>
           {isNewClass && (
             <>
-              <label>
+              <label htmlFor={inputId("new-class-name")}>
                 New class name
                 <input
+                  id={inputId("new-class-name")}
+                  aria-label="New class name"
                   required
                   disabled={classLoading}
                   value={className}
@@ -439,9 +465,11 @@ const StudentEnrollmentForm = ({
                   placeholder="e.g. Algebra I"
                 />
               </label>
-              <label>
+              <label htmlFor={inputId("class-period")}>
                 Class period
                 <select
+                  id={inputId("class-period")}
+                  aria-label="Class period"
                   required
                   disabled={classLoading}
                   value={classPeriod}

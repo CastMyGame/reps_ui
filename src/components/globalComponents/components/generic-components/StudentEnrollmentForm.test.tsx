@@ -5,7 +5,9 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import axios from "axios";
 import { get } from "src/utils/api/api";
 import { classKey } from "src/utils/roster";
@@ -405,4 +407,113 @@ test("a creation acknowledgement for a different identifier is not used for enro
     student.studentEmail,
   );
   expect(screen.queryByText("All set")).not.toBeInTheDocument();
+});
+
+const newLabels = [
+  "Student option",
+  "First name",
+  "Last name",
+  "Student email",
+  "Grade",
+  "Class",
+  "New class name",
+  "Class period",
+];
+function associatedControl(name: string, scope = screen) {
+  const control = scope.getByLabelText(name, {
+    exact: true,
+  }) as HTMLInputElement;
+  expect(control).toHaveAccessibleName(name);
+  expect(control.id).not.toBe("");
+  expect(control.labels).toHaveLength(1);
+  expect(control.labels![0].htmlFor).toBe(control.id);
+  expect(control.labels![0].control).toBe(control);
+  expect(control.labels![0].firstChild?.textContent?.trim()).toBe(name);
+  return control;
+}
+
+test("nested new/existing class and student labels have exact accessible names and stable associations", async () => {
+  (get as jest.Mock).mockResolvedValue({
+    ...overview,
+    teacher: { ...teacher, classes: [] },
+  });
+  const view = render(<StudentEnrollmentForm onViewClasses={jest.fn()} />);
+  await waitFor(() =>
+    expect(screen.getByLabelText("Class")).toHaveValue("NEW"),
+  );
+  const ids = newLabels.map((name) => associatedControl(name).id);
+  expect(screen.getByLabelText("First name").closest("form")).toHaveClass(
+    "student-enrollment-form",
+  );
+  expect(
+    screen.getByLabelText("First name").closest("fieldset")?.parentElement
+      ?.tagName,
+  ).toBe("FIELDSET");
+  view.rerender(<StudentEnrollmentForm onViewClasses={jest.fn()} />);
+  expect(newLabels.map((name) => associatedControl(name).id)).toEqual(ids);
+  fireEvent.change(screen.getByLabelText("Student option"), {
+    target: { value: "existing" },
+  });
+  associatedControl("Existing student");
+  fireEvent.change(screen.getByLabelText("Student option"), {
+    target: { value: "new" },
+  });
+  expect(newLabels.map((name) => associatedControl(name).id)).toEqual(ids);
+});
+
+test("multiple enrollment forms cannot associate labels with another instance's controls", async () => {
+  const { container } = render(
+    <>
+      <StudentEnrollmentForm onViewClasses={jest.fn()} />
+      <StudentEnrollmentForm onViewClasses={jest.fn()} />
+    </>,
+  );
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+  await act(async () => {});
+  const forms = Array.from(container.querySelectorAll("form"));
+  const ids = forms.flatMap((form) =>
+    [
+      "Student option",
+      "First name",
+      "Last name",
+      "Student email",
+      "Grade",
+      "Class",
+    ].map((name) => associatedControl(name, within(form) as typeof screen).id),
+  );
+  expect(new Set(ids).size).toBe(ids.length);
+});
+
+test("keyboard tab order follows the existing labeled student inputs", async () => {
+  render(<StudentEnrollmentForm onViewClasses={jest.fn()} />);
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "Add student to class" }),
+    ).toBeEnabled(),
+  );
+  screen.getByLabelText("Student option").focus();
+  for (const name of [
+    "First name",
+    "Last name",
+    "Student email",
+    "Grade",
+    "Class",
+  ]) {
+    userEvent.tab();
+    expect(associatedControl(name)).toHaveFocus();
+  }
+});
+
+test("disabled recovery fields and enrollment error retain their label associations", async () => {
+  (axios.put as jest.Mock).mockRejectedValue({ response: { status: 409 } });
+  render(<StudentEnrollmentForm onViewClasses={jest.fn()} />);
+  await fillNew();
+  const id = associatedControl("Student email").id;
+  fireEvent.click(screen.getByRole("button", { name: "Add student to class" }));
+  await screen.findByRole("alert");
+  expect(associatedControl("Student email")).toBeDisabled();
+  expect(associatedControl("Student email").id).toBe(id);
+  expect(associatedControl("First name")).toBeDisabled();
+  expect(associatedControl("Grade")).toBeDisabled();
+  expect(associatedControl("Class")).toBeEnabled();
 });
