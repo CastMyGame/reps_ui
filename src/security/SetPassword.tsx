@@ -193,7 +193,20 @@ export default function SetPassword({ legacyToken }: { legacyToken?: string }) {
                   onChange={(e) => setConfirmation(e.target.value)}
                   autoComplete="new-password"
                 />
-                <Button type="submit" disabled={busy}>
+                <Button
+                  type="submit"
+                  disabled={busy}
+                  className="password-setup-submit"
+                  disableRipple
+                  sx={{
+                    "&&": { color: "#fff", backgroundColor: "#25444c" },
+                    "&&:hover": { backgroundColor: "#1b343c" },
+                    "&&.Mui-disabled": { color: "#52636d", backgroundColor: "#dce3e6" },
+                    "&&:focus-visible, &&.Mui-focusVisible": {
+                      outline: "3px solid #1976d2", outlineOffset: "3px",
+                    },
+                  }}
+                >
                   {busy ? "Saving password…" : "Save password"}
                 </Button>
               </fieldset>
