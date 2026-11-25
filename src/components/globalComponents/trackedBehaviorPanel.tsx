@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { useRef } from "react";
 import { requireTrackedSave } from "src/utils/guidanceSecurity";
@@ -138,11 +138,6 @@ const TrackedBehaviorPanel: React.FC<TrackedBehaviorPanelProps> = ({
       .join(" ");
 
   useEffect(() => {
-    fetchAllStudents();
-    fetchTrackedBehaviorTypes();
-  }, []);
-
-  useEffect(() => {
     setSelectedStudentEmails([]);
     setSelectedBehaviorCode("");
     setSelectedConsequenceCode("");
@@ -153,7 +148,7 @@ const TrackedBehaviorPanel: React.FC<TrackedBehaviorPanelProps> = ({
     setSelectedConsequenceCode("");
   }, [selectedBehaviorCode]);
 
-  const fetchAllStudents = async () => {
+  const fetchAllStudents = useCallback(async () => {
     try {
       setLoading(true);
 
@@ -188,9 +183,9 @@ const TrackedBehaviorPanel: React.FC<TrackedBehaviorPanelProps> = ({
     } finally {
       setLoading(false);
     }
-  };
+  }, [data, headers]);
 
-  const fetchTrackedBehaviorTypes = async () => {
+  const fetchTrackedBehaviorTypes = useCallback(async () => {
     try {
       const response = await axios.get(
         `${baseUrl}/tracked-behaviors/v1/types`,
@@ -219,7 +214,12 @@ const TrackedBehaviorPanel: React.FC<TrackedBehaviorPanelProps> = ({
         },
       ]);
     }
-  };
+  }, [headers]);
+
+  useEffect(() => {
+    fetchAllStudents();
+    fetchTrackedBehaviorTypes();
+  }, [fetchAllStudents, fetchTrackedBehaviorTypes]);
 
   const getStudentDisplayName = (student: Student) =>
     `${student.lastName}, ${student.firstName}`;

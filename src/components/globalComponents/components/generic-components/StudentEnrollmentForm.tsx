@@ -150,11 +150,13 @@ const StudentEnrollmentForm = ({
   }, []);
 
   useEffect(() => {
+    const classesGeneration = classesRequest;
+    const directoryGeneration = directoryRequest;
     void loadClasses(true);
     void loadDirectory(true);
     return () => {
-      classesRequest.current++;
-      directoryRequest.current++;
+      classesGeneration.current++;
+      directoryGeneration.current++;
     };
   }, [loadClasses, loadDirectory]);
 

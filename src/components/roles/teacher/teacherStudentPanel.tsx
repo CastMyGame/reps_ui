@@ -51,15 +51,15 @@ const TeacherStudentPanel: React.FC<StudentPanelProps> = ({
   const [listOfStudents, setListOfStudents] = useState<StudentDisplay[]>([]);
   const [studentDisplay, setStudentDisplay] = useState(false);
   const [studentData, setStudentData] = useState<TeacherReferral[]>([]);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedGrade, setSelectedGrade] = useState("");
+  const [searchQuery] = useState("");
+  const [selectedGrade] = useState("");
   const [spotEmail, setSpotEmail] = useState("");
   const [selectedClass, setSelectedClass] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [rosterRetry, setRosterRetry] = useState(0);
   const [selectedStudentName, setSelectedStudentName] = useState([]);
-  const [trackedBehaviorTotals, setTrackedBehaviorTotals] = useState<
+  const [, setTrackedBehaviorTotals] = useState<
     Record<string, number>
   >({});
   const [trackedBehaviorTimeline, setTrackedBehaviorTimeline] = useState<any[]>(
@@ -345,9 +345,9 @@ const TeacherStudentPanel: React.FC<StudentPanelProps> = ({
     setSelectedStudentName(x.data.fullName);
   };
 
-  const pdfRef = useRef();
+  useRef();
 
-  const hasScroll = listOfStudents.length > 10;
+
 
   const filteredStudentData = listOfStudents.filter(
     (student) => student.className === selectedClass,

@@ -39,8 +39,8 @@ const GlobalArchivedPunishmentPanel: React.FC<GlobalArchivedProps> = ({
 }) => {
   const [listOfPunishments, setListOfPunishments] = useState([]);
   const [listOfStudents, setListOfStudents] = useState<Student[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [sort, setSort] = useState("");
+  const [, setLoading] = useState(false);
+  const [, setSort] = useState("");
   const [loadingPunishmentId, setLoadingPunishmentId] = useState<{
     id: string | null;
     buttonType: string;

@@ -65,23 +65,9 @@ export const TeacherProfileIncidentByStudentPieChart: React.FC<
   ];
 
   // Custom styles for the scrollable container
-  const scrollableContainerStyle = {
-    maxHeight: "200px",
-    overflowY: "auto",
-    paddingRight: "10px", // Adjust as needed to make room for the scrollbar
-  };
 
-  const generateLegendColor = (index: number): string => {
-    const colors = [
-      "#02B2AF",
-      "#2E96FF",
-      "#B800D8",
-      "#60009B",
-      "#2731C8",
-      "#03008D",
-    ];
-    return colors[index % colors.length];
-  };
+
+
 
   return (
     <div

@@ -5,62 +5,19 @@ import "./landing-01.css";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { baseUrl } from "src/utils/jsonData";
-import Snackbar from "@mui/material/Snackbar";
+
 import Alert from "@mui/material/Alert";
 import { AccordionItem } from "./AccordianItem";
 import { useGoogleSignIn } from "../../../security/useGoogleSignIn";
 import "../../../security/google-sign-in.css";
 
-const summaryData = [
-  {
-    title: "Positive Culture",
-    b1: "REPS features the latest positive shout-outs at the top of every page, emphasizing what’s going well in the school instead of focusing what’s going wrong",
-    b2: "Teachers receive insights into their ratio of positive to negative parent communication, promoting a healthy balance of support and accountability.",
-    b3: "We support support PBIS strategies through an integrated token economy system",
-  },
 
-  {
-    title: "Improved Communication",
-    b1: "Streamline parent communication by combining contacting and logging into a single step.",
-    b2: "Teachers can easily send mass messages to multiple students parents who need the same communication.",
-    b3: "Streamline communication within the school to identify students requiring additional support, those requiring additional accountability, and informing mentors/coaches when students on their team/caseload receive new parent communication.",
-  },
 
-  {
-    title: "Supports for Exceptional Students",
-    b1: "Modified assignments help ensure that students with IEPs and 504 plans are held accountable for their learning in a way that is fair and tailored to their needs.",
-    b2: "The suspension tracker in conjunction with restorative assignments reduces time outside of the class and informs administrators when additional services may be needed.",
-  },
 
-  {
-    title: "Data That Inspires Action",
-    b1: "Teachers have access to a dashboard that provides, a snap shot for the week, longitudinal data for their class, an overview of parent communication, students requiring support, and those who have not been recently received parent communication.",
-    b2: "The admin dashboard identifies students and teachers requiring assistance, highlights the classroom with the greatest needs per period, and additional longitudinal school data.",
-  },
-
-  {
-    title: "Automated Support",
-    b1: "Provide teachers with clear, user-friendly standard operating procedures (SOPs) and leverage automation to ensure consistent and faithful implementation.",
-    b2: "Automatically advance students through the progressive discipline plan, increasing support at each level.",
-    b3: "Utilize a dashboard with automated reminders for follow-up appointments and streamline school counselor support",
-  },
-];
-
-const testimonialData = [
-  {
-    text: "The immediacy of the system allowed me to restore a relationship that was damaged after I wrote up for being tardy. After completing the referral, the mother informed me that the student was late because their father was undergoing emergency surgery. This allowed me to remove the referral, check in with the student, and restore the relationship.",
-  },
-  {
-    text: "With other discipline management systems, we always see the negatives, but with REPS, we were able to see the positive things other teachers were saying about our students. This made it so much easier to start productive conversations with my students and allowed the students to feel seen when they are doing something positive.",
-  },
-  {
-    text: "The system was so much easier to work with than our previous behavior management system. I no longer had to keep track of which offense the students were on, and the dashboard provided insights that led to a change in how I managed cell phones, which significantly improved class participation..",
-  },
-];
 
 const LandingPage = () => {
-  const [text, setText] = useState(""); // Initialize state for the textarea
-  const [booking, setBooking] = useState<boolean>(false);
+  const [, setText] = useState(""); // Initialize state for the textarea
+  useState<boolean>(false);
 
   const [searchParams] = useSearchParams();
 

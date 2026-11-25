@@ -1,15 +1,4 @@
-import {
-  Alert,
-  Autocomplete,
-  Button,
-  Chip,
-  FormControl,
-  InputLabel,
-  Snackbar,
-  TextField,
-  Typography,
-  SnackbarCloseReason,
-} from "@mui/material";
+import { Alert, Autocomplete, Button, Chip, FormControl, InputLabel, Snackbar, TextField, Typography } from "@mui/material";
 import axios from "axios";
 import { studentSecurityError, requireSpotterResults } from "src/utils/studentSecurity";
 import { useEffect, useState, useRef } from "react";
@@ -94,7 +83,7 @@ export const ManageSpottersPopup: React.FC<ManageSpottersProps> = ({
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, []);
+  }, [setContactUsDisplayModal]);
 
   const studentDropdownOptions = studentOptions.map((student) => ({
     value: student.studentEmail,
@@ -137,20 +126,9 @@ export const ManageSpottersPopup: React.FC<ManageSpottersProps> = ({
     } finally { inFlight.current = false; setSaving(false); }
   };
 
-  const handleSnackbarClose = (
-    event: React.SyntheticEvent | Event,
-    reason: SnackbarCloseReason
-  ) => {
-    if (reason === "clickaway") {
-      return;
-    }
-    setContactUsDisplayModal("login");
-    setWarningToast(false);
-  };
 
-  const handleAlertClose = (event: React.SyntheticEvent<Element, Event>) => {
-    setWarningToast(false);
-  };
+
+
 
   return (
     <>

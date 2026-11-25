@@ -56,6 +56,7 @@ export default function SetPassword({ legacyToken }: { legacyToken?: string }) {
     if (fragment) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
   }, [replaceContext]);
   useLayoutEffect(() => {
+    const requestGeneration = generation;
     mounted.current = true;
     setRenderedGeneration(generation.current);
     const changed = (event: HashChangeEvent) => {
@@ -66,7 +67,7 @@ export default function SetPassword({ legacyToken }: { legacyToken?: string }) {
       else if (fragmentActive.current && !new URL(event.newURL || window.location.href).hash) adoptFragment();
     };
     window.addEventListener("hashchange", changed);
-    return () => { mounted.current = false; generation.current++; window.removeEventListener("hashchange", changed); };
+    return () => { mounted.current = false; requestGeneration.current++; window.removeEventListener("hashchange", changed); };
   }, [legacy, adoptFragment]);
   useLayoutEffect(() => {
     const route = location.key + location.pathname + location.search;

@@ -90,7 +90,7 @@ const CreateOfficeReferralPanel: React.FC<CreateOfficeProps> = ({ data }) => {
     }
   }, [storageEmail]);
 
-  const [currency, setCurrency] = useState<number>(0);
+  const [currency] = useState<number>(0);
 
   const defaultTheme = createTheme();
 
@@ -144,16 +144,7 @@ const CreateOfficeReferralPanel: React.FC<CreateOfficeProps> = ({ data }) => {
     label: `${student.firstName} ${student.lastName} - ${student.studentEmail}`, // Display student's full name as the label
   }));
 
-  const getPhoneNumber = (email: string) => {
-    if (email != null) {
-      const result = (listOfStudents || []).filter(
-        (student) => (student.studentEmail = email)
-      );
-      return result[0]?.parentPhoneNumber || "";
-    } else {
-      return "";
-    }
-  };
+
 
   const resetForm = () => {
     setStudentNames([]);
@@ -232,31 +223,7 @@ const CreateOfficeReferralPanel: React.FC<CreateOfficeProps> = ({ data }) => {
     setInfractionTypeSelected(event.target.value);
   };
 
-  const handleCurrencyChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const enteredValue = Number(event.target.value);
-    // Check if the entered value is greater than or equal to the minimum value
-    if (enteredValue >= 0) {
-      // Fix this to display toast if difference is negative
 
-      if (difference < 0) {
-        setToast({
-          display: true,
-          message:
-            "You do not have enough currency to give out that much please change your amount",
-        });
-        setTimeout(() => {
-          setLoading(false);
-          setToast({ display: false, message: "" });
-        }, 2000);
-        setCurrency(0);
-      } else {
-        setCurrency(enteredValue); // Update the state if it meets the validation criteria
-      }
-    } else {
-      // Optionally, you can show an error message or handle the invalid input in some way
-      console.log("Invalid input: Value must be greater than or equal to 0");
-    }
-  };
 
   const handleClose = (
     event: React.SyntheticEvent | Event,

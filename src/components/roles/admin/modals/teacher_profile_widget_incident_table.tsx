@@ -22,7 +22,7 @@ const TeacherProfileIncidentsByStudentTable: React.FC<
 > = ({ writeUps, listOfStudents }) => {
   const uniqueStudents: Record<string, number> = {};
   const totalIncidents = writeUps.length;
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery] = useState("");
   const [filteredData, setFilteredData] = useState<StudentIncident[]>([]);
 
   
@@ -58,6 +58,7 @@ const TeacherProfileIncidentsByStudentTable: React.FC<
       };
     });
 
+
     // Sort by highest number of incidents
     studentsWithIncidentsList.sort((a, b) => b.incidents - a.incidents);
 
@@ -70,22 +71,7 @@ const TeacherProfileIncidentsByStudentTable: React.FC<
     uniqueStudents[studentEmail] = (uniqueStudents[studentEmail] || 0) + 1;
   });
 
-  const studentsWithIncidentsList = Object.entries(uniqueStudents).map(
-    ([studentEmail, incidents]) => {
-      const studentMap = new Map(
-        listOfStudents.map((student) => [student.studentEmail, student])
-      );
-      const studentRecord = studentMap.get(studentEmail);
 
-      return {
-        studentEmail,
-        firstName: studentRecord?.firstName ?? "Unknown",
-        lastName: studentRecord?.lastName ?? "Unknown",
-        incidents,
-        percent: ((incidents / totalIncidents) * 100).toFixed(2),
-      };
-    }
-  );
 
   filteredData.sort((a, b) => b.incidents - a.incidents);
 

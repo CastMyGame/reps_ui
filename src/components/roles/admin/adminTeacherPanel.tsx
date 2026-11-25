@@ -15,7 +15,7 @@ interface AdminTeacherProps {
 
 const AdminTeacherPanel: React.FC<AdminTeacherProps> = ({ adminDto }) => {
   const [teacherProfileModal, setTeacherProfileModal] = useState(false);
-  const [teachersList, setTeachersList] = useState<Employee[]>([]);
+  const [, setTeachersList] = useState<Employee[]>([]);
   const [activeTeacher, setActiveTeacher] = useState<TeacherData>();
   const [filteredData, setFilteredData] = useState<TeacherData[]>([]);
   const [rowData, setRowData] = useState([

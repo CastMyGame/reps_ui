@@ -37,8 +37,9 @@ const MobileTeacherHome = () => {
     }
   }, []);
   useEffect(() => {
+    const overviewGeneration = requestId;
     void loadOverview();
-    return () => { requestId.current++; };
+    return () => { overviewGeneration.current++; };
   }, [loadOverview]);
 
   const studentCount = useMemo(() => new Set(overview.teacher?.classes?.flatMap((item) => item.classRoster ?? []) ?? []).size, [overview.teacher?.classes]);

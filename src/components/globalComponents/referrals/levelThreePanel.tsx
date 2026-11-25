@@ -56,7 +56,7 @@ const LevelThreePanel: React.FC<LevelThreeProps> = ({ roleType }) => {
   );
   const [textareaValue, setTextareaValue] = useState("");
   const [loading, setLoading] = useState(false);
-  const [filter, setFilter] = useState("OPEN");
+  const [filter] = useState("OPEN");
 
   const url = `${baseUrl}/DTO/v1/punishmentsDTO`;
 
@@ -241,6 +241,7 @@ const LevelThreePanel: React.FC<LevelThreeProps> = ({ roleType }) => {
                         );
                       }
                     }
+                    return null;
                   }
                 )}
               </div>

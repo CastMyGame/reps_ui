@@ -58,7 +58,7 @@ export const StudentDetailsModal:React.FC<StudentDetailsModalProps> = ({studentE
             } catch (err) {
               console.error("Error Fetching Data: ", err);
             }
-          }, []);
+          }, [studentEmail]);
 
           const fetchStudentData = useCallback(async () => {
             try {
@@ -69,14 +69,14 @@ export const StudentDetailsModal:React.FC<StudentDetailsModalProps> = ({studentE
             } catch (err) {
               console.error("Error Fetching Data: ", err);
             }
-          }, [updatePage]);
+          }, [studentEmail]);
 
     
 
     useEffect(()=>{
         fetchPunishmentData();
         fetchStudentData()
-    },[fetchPunishmentData,fetchStudentData])
+    },[fetchPunishmentData,fetchStudentData,updatePage])
 
     return(
         <div className="student-details-modal">

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Table,
   TableContainer,
@@ -66,9 +66,10 @@ const GlobalPunishmentPanel: React.FC<GlobalPunishmentProps> = ({
   const [filter, setFilter] = useState("OPEN");
   const [loading, setLoading] = useState(false);
 
-  const headers = {
-    Authorization: "Bearer " + sessionStorage.getItem("Authorization"),
-  };
+  const authToken = sessionStorage.getItem("Authorization");
+  const headers = useMemo(() => ({
+    Authorization: "Bearer " + authToken,
+  }), [authToken]);
 
   const url = `${baseUrl}/DTO/v1/punishmentsDTO`;
   const urlArchive = `${baseUrl}/punish/v1/archived`;
@@ -77,11 +78,7 @@ const GlobalPunishmentPanel: React.FC<GlobalPunishmentProps> = ({
     setSort(filter);
   }, [filter]);
 
-  useEffect(() => {
-    fetchPunishments();
-  }, []);
-
-  const fetchPunishments = async () => {
+  const fetchPunishments = useCallback(async () => {
     setLoading(true);
 
     try {
@@ -124,7 +121,11 @@ const GlobalPunishmentPanel: React.FC<GlobalPunishmentProps> = ({
     } finally {
       setLoading(false);
     }
-  };
+  }, [headers, roleType, url, urlArchive]);
+
+  useEffect(() => {
+    fetchPunishments();
+  }, [fetchPunishments]);
 
   //Merging the punishment and arhcived data
 

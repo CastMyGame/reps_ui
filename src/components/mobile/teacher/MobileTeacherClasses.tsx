@@ -62,8 +62,10 @@ const MobileTeacherClasses = () => {
   }, [loadStudents]);
 
   useEffect(() => {
+    const overviewGeneration = overviewRequest;
+    const rosterGeneration = rosterRequest;
     void loadClasses();
-    return () => { overviewRequest.current++; rosterRequest.current++; };
+    return () => { overviewGeneration.current++; rosterGeneration.current++; };
   }, [loadClasses]);
 
   const handleUpdated = (teacher: Employee) => {

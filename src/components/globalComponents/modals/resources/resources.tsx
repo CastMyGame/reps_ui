@@ -1,12 +1,25 @@
 import React, { useState,useEffect, ChangeEvent } from 'react';
 import './resources.css';
 import { Checkbox, FormControlLabel, FormGroup } from '@mui/material';
-import { baseUrl } from 'src/utils/jsonData';
+
 import axios from 'axios';
 import { studentSecurityError } from 'src/utils/studentSecurity';
 import { requireGuidanceRecord, guidancePath } from 'src/utils/guidanceSecurity';
 import { useRef } from 'react';
 import { ResourceOption } from 'src/types/menus';
+
+const RESOURCESOPTIONS: ResourceOption[] = [
+        { value: "homework_help", label: "Homework Help", url: "https://www.fakeurl.com/homework_help", category: "Academic Support" },
+        { value: "online_library", label: "Online Library", url: "https://www.fakeurl.com/online_library", category: "Academic Resources" },
+        { value: "counseling_services", label: "Counseling Services", url: "https://www.fakeurl.com/counseling_services", category: "Wellness" },
+        { value: "extracurricular_activities", label: "Extracurricular Activities", url: "https://www.fakeurl.com/extracurricular_activities", category: "Activities" },
+        { value: "parent_resources", label: "Parent Resources", url: "https://www.fakeurl.com/parent_resources", category: "Parental Support" },
+        { value: "school_calendar", label: "School Calendar", url: "https://www.fakeurl.com/school_calendar", category: "Information" },
+        { value: "student_portal", label: "Student Portal", url: "https://www.fakeurl.com/student_portal", category: "Academic Resources" },
+        { value: "teacher_contacts", label: "Teacher Contacts", url: "https://www.fakeurl.com/teacher_contacts", category: "Communication" },
+        { value: "virtual_tours", label: "Virtual Tours", url: "https://www.fakeurl.com/virtual_tours", category: "Activities" },
+        { value: "study_guides", label: "Study Guides", url: "https://www.fakeurl.com/study_guides", category: "Academic Support" }
+      ];
 
 const SendResourcesComponent = (props:any) => {
   const inFlight = useRef(false);
@@ -71,18 +84,7 @@ const SendResourcesComponent = (props:any) => {
 
 
 
-    const RESOURCESOPTIONS: ResourceOption[] = [
-        { value: "homework_help", label: "Homework Help", url: "https://www.fakeurl.com/homework_help", category: "Academic Support" },
-        { value: "online_library", label: "Online Library", url: "https://www.fakeurl.com/online_library", category: "Academic Resources" },
-        { value: "counseling_services", label: "Counseling Services", url: "https://www.fakeurl.com/counseling_services", category: "Wellness" },
-        { value: "extracurricular_activities", label: "Extracurricular Activities", url: "https://www.fakeurl.com/extracurricular_activities", category: "Activities" },
-        { value: "parent_resources", label: "Parent Resources", url: "https://www.fakeurl.com/parent_resources", category: "Parental Support" },
-        { value: "school_calendar", label: "School Calendar", url: "https://www.fakeurl.com/school_calendar", category: "Information" },
-        { value: "student_portal", label: "Student Portal", url: "https://www.fakeurl.com/student_portal", category: "Academic Resources" },
-        { value: "teacher_contacts", label: "Teacher Contacts", url: "https://www.fakeurl.com/teacher_contacts", category: "Communication" },
-        { value: "virtual_tours", label: "Virtual Tours", url: "https://www.fakeurl.com/virtual_tours", category: "Activities" },
-        { value: "study_guides", label: "Study Guides", url: "https://www.fakeurl.com/study_guides", category: "Academic Support" }
-      ];
+
 
     const handleFilter = (event:any) =>{
         setFilter(event.target.value)

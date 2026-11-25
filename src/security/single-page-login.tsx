@@ -84,7 +84,7 @@ export default function SinglePageSignIn() {
 
   const [modalType, setModalType] = useState("login");
 
-  const [login, setLogin] = useState(true);
+  const [, setLogin] = useState(true);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
