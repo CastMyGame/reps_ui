@@ -1,5 +1,6 @@
+import { confirmedLogin, loginFailure } from "../../../security/accountAccessFeedback";
 import { loginRole } from "../../../utils/accountAdministration";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import "./landing-01.css";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
@@ -127,6 +128,8 @@ const LandingPage = () => {
   };
 
   const [warningToast, setWarningToast] = useState(false);
+  const [loginMessage, setLoginMessage] = useState("");
+  const loginPending = useRef(false);
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
@@ -219,62 +222,31 @@ const LandingPage = () => {
     currentTarget: HTMLFormElement | undefined;
   }) => {
     event.preventDefault();
+    if (loginPending.current || googleSignIn.pending) return;
     const data = new FormData(event.currentTarget);
-    const payload = {
-      username: data.get("username"),
-      password: data.get("password"),
-    };
+    const username = String(data.get("username") ?? "").trim();
+    const password = String(data.get("password") ?? "");
+    if (!username || !password) { setLoginMessage("Enter your username and password."); setWarningToast(true); return; }
+    loginPending.current = true;
     setLoading(true);
-
-    try {
-      const res = await axios.post(`${baseUrl}/auth`, payload);
-      if (res.data?.userModel) {
-        const token = res.data.response;
-        const userName = res.data.userModel.firstName;
-        const schoolName = res.data.userModel.school ?? res.data.userModel.schoolName ?? "";
-        const email = res.data.userModel.username;
-        const role = loginRole(res.data.userModel);
-        sessionStorage.setItem("Authorization", token);
-        sessionStorage.setItem("loginMethod", "PASSWORD");
-        sessionStorage.setItem("userName", userName);
-        sessionStorage.setItem("schoolName", schoolName);
-        sessionStorage.setItem("email", email);
-        sessionStorage.setItem("role", role);
-        setLoading(false);
-        routeChange(role);
-        setModalType("");
-      } else {
-        // Handle the case where the expected data is missing
-        console.error(
-          "Data or userModel is null or undefined in the response."
-        );
-        // You can set a warning or error state here if needed
-        setLoading(false);
-        setWarningToast(true);
-        setTimeout(() => {
-          setWarningToast(false);
-        }, 2000);
-      }
-    } catch (error) {
-
-      setLoading(false);
-      setWarningToast(true);
-      setTimeout(() => {
-        setWarningToast(false);
-      }, 2000);
-      //
-      // Handle the error as needed
-    }
-  };
-
-  const handleClose = (
-    event: React.SyntheticEvent | Event,
-    reason?: string
-  ) => {
-    if (reason === "clickaway") {
-      return;
-    }
     setWarningToast(false);
+    try {
+      const res = await axios.post(`${baseUrl}/auth`, { username, password });
+      const confirmed = confirmedLogin(res.data);
+      if (!confirmed) { setLoginMessage(loginFailure()); setWarningToast(true); return; }
+      const { user, token, role } = confirmed;
+      sessionStorage.setItem("Authorization", token);
+      sessionStorage.setItem("loginMethod", "PASSWORD");
+      sessionStorage.setItem("userName", user.firstName || user.username);
+      sessionStorage.setItem("schoolName", user.school ?? user.schoolName ?? "");
+      sessionStorage.setItem("email", user.username);
+      sessionStorage.setItem("role", role);
+      routeChange(role);
+      setModalType("");
+    } catch (error) {
+      setLoginMessage(loginFailure(error));
+      setWarningToast(true);
+    } finally { loginPending.current = false; setLoading(false); }
   };
 
   // Keep both authentication methods available from the same login modal.
@@ -338,6 +310,8 @@ const LandingPage = () => {
               <form
                 className="form-container"
                 onSubmit={HandleLogin}
+                aria-label="Sign in with password"
+                aria-busy={loading}
                 style={{
                   alignItems: "stretch",
                   flexDirection: "column",
@@ -350,32 +324,21 @@ const LandingPage = () => {
                 <div className="form-column" style={{ alignItems: "center", display: "flex", flexDirection: "column", width: "100%" }}>
                   <label htmlFor="uName">User Name*</label>
                   <br />
-                  <input type="text" id="uName" name="username" autoComplete="username" required style={{ maxWidth: 360, width: "100%" }} />
+                  <input type="text" id="uName" name="username" autoComplete="username" disabled={loading} required style={{ maxWidth: 360, width: "100%" }} />
                 </div>
                 <div className="form-column" style={{ alignItems: "center", display: "flex", flexDirection: "column", width: "100%" }}>
                   <label htmlFor="password">Password*</label>
                   <br />
-                  <input type="password" id="password" name="password" autoComplete="current-password" required style={{ maxWidth: 360, width: "100%" }} />
+                  <input type="password" id="password" name="password" autoComplete="current-password" disabled={loading} required style={{ maxWidth: 360, width: "100%" }} />
                 </div>
               </div>
 
-              <Snackbar
-                open={warningToast}
-                autoHideDuration={6000}
-                onClose={handleClose}
-              >
-                <Alert
-                  onClose={handleClose}
-                  severity="error"
-                  sx={{ width: "100%" }}
-                >
-                  Email or Password is incorrect
-                </Alert>
-              </Snackbar>
+              {warningToast && <Alert severity="error">{loginMessage}</Alert>}
 
               <input
                 style={{ borderRadius: 30, height: "42px", margin: "16px auto 0", width: "200px" }}
                 type="submit"
+                disabled={loading || googleSignIn.pending}
                 value={loading ? "Loading..." : "Sign In"}
               />
               <a

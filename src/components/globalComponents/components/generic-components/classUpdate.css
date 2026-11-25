@@ -1,0 +1,5 @@
+/* Native roster controls only; retain MUI picker and global theme behavior. */
+.class-roster-editor .class-roster-editor__label,
+.class-roster-editor .class-roster-editor__control {
+  color: #17212b;
+}

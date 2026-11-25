@@ -242,3 +242,24 @@ test("mobile password login selects administrator from combined staff roles", as
   await waitFor(() => expect(sessionStorage.getItem("schoolName")).toBe("Testing"));
   expect(sessionStorage.getItem("role")).toBe("ADMIN");
 });
+
+
+test.each([false, true])("teacher name validation rejects blank input and preserves international names (mobile=%s)", async mobile => {
+  post.mockResolvedValue({ data: { error: "", employee: { email: "teacher@school.test" } } });
+  if (mobile) await showMobile(); else await showDesktop();
+  const first = screen.getByLabelText(mobile ? "First name" : /First Name/);
+  const last = screen.getByLabelText(mobile ? "Last name" : /Last Name/);
+  fireEvent.change(first, { target: { value: " \t\u2003 " } });
+  const form = first.closest("form")!;
+  fireEvent.submit(form);
+  expect(post).not.toHaveBeenCalled();
+  if (mobile) expect(screen.getByRole("alert")).toHaveTextContent(/non-whitespace/);
+  else expect(first).toHaveAttribute("aria-invalid", "true");
+  fireEvent.change(first, { target: { value: "李・Anne-Marie" } });
+  fireEvent.change(last, { target: { value: "   " } });
+  fireEvent.submit(form); expect(post).not.toHaveBeenCalled();
+  fireEvent.change(last, { target: { value: "O’Connor بن يوسف" } });
+  fireEvent.submit(form);
+  await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+  expect(post.mock.calls[0][1]).toEqual(expect.objectContaining({ firstName: "李・Anne-Marie", lastName: "O’Connor بن يوسف" }));
+});

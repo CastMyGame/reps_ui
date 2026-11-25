@@ -56,6 +56,7 @@ async function renderNew() {
     target: { value: student.studentEmail },
   });
   fireEvent.change(screen.getByLabelText("Grade"), { target: { value: "8" } });
+  await waitFor(() => expect(screen.getByRole("button", { name: "Add student to class" })).toBeEnabled());
 }
 test("new student enrollment failure is explicit and retry keeps input", async () => {
   (axios.put as jest.Mock)
@@ -85,8 +86,10 @@ test("new student enrollment failure is explicit and retry keeps input", async (
     screen.getByRole("button", { name: "Reload classes for retry" }),
   );
   await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
-  fireEvent.click(screen.getByRole("button", { name: "Add student to class" }));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Retry enrollment" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Retry enrollment" }));
   expect(await screen.findByText("All set")).toBeInTheDocument();
+  expect(axios.post).toHaveBeenCalledTimes(1);
 });
 test("existing student enrollment skips account creation and sends expected revision", async () => {
   await renderNew();

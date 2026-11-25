@@ -157,3 +157,39 @@ test("a saved roster updates its revision and preserves the chosen class after p
   expect(screen.getByLabelText("Class")).toHaveValue(JSON.stringify(["science", "period2"]));
   expect(callback).toHaveBeenCalledWith(saved);
 });
+
+test("first-class repeated submits issue only one creation request and then use the saved revision", async () => {
+  let complete!: (response: any) => void;
+  (axios.put as jest.Mock).mockReturnValueOnce(new Promise(resolve => { complete = resolve; }));
+  const callback = jest.fn();
+  render(<ClassUpdate teacher={{ ...teacher(), classes: [], rosterRevision: 0 }} onUpdated={callback} setPanelName={jest.fn()} />);
+  fireEvent.change(screen.getByLabelText("Class Name"), { target: { value: "First class" } });
+  fireEvent.change(screen.getByLabelText("Class period"), { target: { value: "period1" } });
+  const form = screen.getByRole("button", { name: "Submit" }).closest("form")!;
+  fireEvent.submit(form);
+  fireEvent.submit(form);
+  expect(axios.put).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("button", { name: "Submit" })).toBeDisabled();
+  const saved = { ...teacher(), rosterRevision: 1, classes: [{ className: "First class", classPeriod: "period1", classRoster: [] }] };
+  await act(async () => { complete({ data: saved }); });
+  expect(screen.getByRole("status")).toHaveTextContent("Class created.");
+  expect(callback).toHaveBeenCalledTimes(1);
+  (axios.put as jest.Mock).mockResolvedValue({ data: { ...saved, rosterRevision: 2 } });
+  fireEvent.submit(form);
+  await screen.findByText("Roster saved.");
+  expect(axios.put).toHaveBeenLastCalledWith(expect.any(String), expect.objectContaining({ createOnly: false, expectedRosterRevision: 1 }), expect.anything());
+});
+
+test("failed first-class save preserves the draft and releases the submission guard for retry", async () => {
+  (axios.put as jest.Mock).mockRejectedValueOnce(new Error("offline")).mockImplementation((_url, payload) => Promise.resolve({ data: { ...teacher(), rosterRevision: 1, classes: [payload.classToUpdate] } }));
+  render(<ClassUpdate teacher={{ ...teacher(), classes: [] }} setPanelName={jest.fn()} />);
+  fireEvent.change(screen.getByLabelText("Class Name"), { target: { value: "First class" } });
+  fireEvent.change(screen.getByLabelText("Class period"), { target: { value: "period2" } });
+  fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+  await screen.findByRole("alert");
+  expect(screen.getByLabelText("Class Name")).toHaveValue("First class");
+  expect(screen.getByLabelText("Class period")).toHaveValue("period2");
+  fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+  await screen.findByText("Class created.");
+  expect(axios.put).toHaveBeenCalledTimes(2);
+});

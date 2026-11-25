@@ -57,6 +57,7 @@ const TeacherStudentPanel: React.FC<StudentPanelProps> = ({
   const [selectedClass, setSelectedClass] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [rosterRetry, setRosterRetry] = useState(0);
   const [selectedStudentName, setSelectedStudentName] = useState([]);
   const [trackedBehaviorTotals, setTrackedBehaviorTotals] = useState<
     Record<string, number>
@@ -118,6 +119,7 @@ const TeacherStudentPanel: React.FC<StudentPanelProps> = ({
       );
 
       const url = `${baseUrl}/student/v1/getByEmailList`;
+      if (uniqueEmails.length === 0) return [];
       const response = await axios.post(url, uniqueEmails, { headers });
 
       return response.data;
@@ -160,7 +162,10 @@ const TeacherStudentPanel: React.FC<StudentPanelProps> = ({
   };
 
   useEffect(() => {
+    let active = true;
     setLoading(true);
+    setError("");
+    setListOfStudents([]);
     const headers = {
       Authorization: `Bearer ${sessionStorage.getItem("Authorization")}`,
     };
@@ -170,9 +175,10 @@ const TeacherStudentPanel: React.FC<StudentPanelProps> = ({
         if (data) {
           if ("teachers" in data) {
             const fetchedStudents = await fetchAdminStudents(data, headers);
-            setListOfStudents(fetchedStudents);
+            if (active) setListOfStudents(fetchedStudents);
           } else {
             const fetchedStudents = await fetchTeacherStudents(data, headers);
+            if (!active) return;
             const studentsArray: StudentDisplay[] = [];
             data?.teacher?.classes?.forEach((classEntry) => {
               classEntry.classRoster.forEach((student) => {
@@ -203,6 +209,7 @@ const TeacherStudentPanel: React.FC<StudentPanelProps> = ({
           }
         }
       } catch (error) {
+        if (!active) return;
         console.error(error);
 
         if (axios.isAxiosError(error)) {
@@ -211,21 +218,18 @@ const TeacherStudentPanel: React.FC<StudentPanelProps> = ({
           setError("An unexpected error occurred");
         }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
     fetchStudents();
-  }, [data]);
+    return () => { active = false; };
+  }, [data, rosterRetry]);
 
   useEffect(() => {
-    if (
-      data?.teacher?.classes &&
-      data?.teacher.classes.length > 0 &&
-      !selectedClass
-    ) {
-      setSelectedClass(classKey(data.teacher.classes[0]));
-    }
+    const classes = data?.teacher?.classes ?? [];
+    if (!classes.some(c => classKey(c) === selectedClass))
+      setSelectedClass(classes[0] ? classKey(classes[0]) : "");
   }, [data?.teacher?.classes, selectedClass]);
 
   const fetchStudentData = async (studentEmail: string) => {
@@ -365,17 +369,6 @@ const TeacherStudentPanel: React.FC<StudentPanelProps> = ({
     { headerName: "Office Managed Referrals", field: "officeManagedReferrals" },
   ];
 
-  useEffect(() => {
-    const classes = data?.teacher?.classes ?? [];
-
-    if (!isAdmin && selectedClass === "" && classes?.length > 0) {
-      const firstClass = classes?.find((c) => c.className.trim() !== "");
-      if (firstClass) {
-        setSelectedClass(classKey(firstClass));
-      }
-    }
-  }, [isAdmin, selectedClass, data]);
-
   return (
     <>
       {!isAdmin &&
@@ -383,6 +376,7 @@ const TeacherStudentPanel: React.FC<StudentPanelProps> = ({
         <div style={{ textAlign: "center", marginTop: "50px" }}>
           <h2>No classes have been created yet.</h2>
           <p>Please create a class to view and manage students.</p>
+          <button type="button" onClick={() => setPanelName("classUpdate")}>Create your first class</button>
         </div>
       ) : (
         <>
@@ -1206,6 +1200,8 @@ const TeacherStudentPanel: React.FC<StudentPanelProps> = ({
           )}
 
           <div style={{ marginTop: "20px" }}>
+            {loading && <p role="status">Loading your roster…</p>}
+            {error && <div role="alert">{error} <button type="button" onClick={() => setRosterRetry(value => value + 1)}>Retry roster</button></div>}
             <h3>{isAdmin ? "All Students" : data?.teacher?.classes?.find(c => classKey(c) === selectedClass)?.className || "Students"}</h3>
 
             {!isAdmin && (
