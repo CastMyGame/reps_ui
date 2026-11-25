@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { useRef } from "react";
 import { requireTrackedSave } from "src/utils/guidanceSecurity";
@@ -148,78 +148,85 @@ const TrackedBehaviorPanel: React.FC<TrackedBehaviorPanelProps> = ({
     setSelectedConsequenceCode("");
   }, [selectedBehaviorCode]);
 
-  const fetchAllStudents = useCallback(async () => {
-    try {
-      setLoading(true);
+  useEffect(() => {
+    let current = true;
+    const fetchAllStudents = async () => {
+      try {
+        setLoading(true);
 
-      const rosterEmails = Array.from(
-        new Set(
-          (data?.teacher?.classes ?? []).flatMap(
-            (cls) => cls.classRoster ?? [],
+        const rosterEmails = Array.from(
+          new Set(
+            (data?.teacher?.classes ?? []).flatMap(
+              (cls) => cls.classRoster ?? [],
+            ),
           ),
-        ),
-      );
+        );
 
-      if (rosterEmails.length === 0) {
+        if (rosterEmails.length === 0) {
+          setAllStudents([]);
+          return;
+        }
+
+        const response = await axios.post(
+          `${baseUrl}/student/v1/getByEmailList`,
+          rosterEmails,
+          { headers },
+        );
+
+        if (current) setAllStudents(response.data || []);
+      } catch (error) {
+        if (!current) return;
+        console.error("Failed to fetch students", error);
+        setToast({
+          open: true,
+          message: "Failed to load students",
+          severity: "error",
+        });
         setAllStudents([]);
-        return;
+      } finally {
+        if (current) setLoading(false);
       }
-
-      const response = await axios.post(
-        `${baseUrl}/student/v1/getByEmailList`,
-        rosterEmails,
-        { headers },
-      );
-
-      setAllStudents(response.data || []);
-    } catch (error) {
-      console.error("Failed to fetch students", error);
-      setToast({
-        open: true,
-        message: "Failed to load students",
-        severity: "error",
-      });
-      setAllStudents([]);
-    } finally {
-      setLoading(false);
-    }
+    };
+    void fetchAllStudents();
+    return () => { current = false; };
   }, [data, headers]);
 
-  const fetchTrackedBehaviorTypes = useCallback(async () => {
-    try {
-      const response = await axios.get(
-        `${baseUrl}/tracked-behaviors/v1/types`,
-        { headers },
-      );
-
-      setTrackedBehaviorTypes(response.data || []);
-    } catch (error) {
-      console.error("Failed to fetch tracked behavior types", error);
-
-      setTrackedBehaviorTypes([
-        {
-          code: "PHONE_OUT",
-          displayName: "Phone Out",
-          consequences: ["WARNING", "PHONE_CONFISCATED", "PARENT_CONTACT"],
-        },
-        {
-          code: "TALKING_DURING_INSTRUCTION",
-          displayName: "Talking During Instruction",
-          consequences: ["WARNING", "SEAT_CHANGE", "LUNCH_DETENTION"],
-        },
-        {
-          code: "INTERRUPTED_CLASSROOM",
-          displayName: "Interrupted Classroom",
-          consequences: ["WARNING", "REFLECTION_FORM", "OFFICE_REFERRAL"],
-        },
-      ]);
-    }
-  }, [headers]);
-
   useEffect(() => {
-    fetchAllStudents();
-    fetchTrackedBehaviorTypes();
-  }, [fetchAllStudents, fetchTrackedBehaviorTypes]);
+    let current = true;
+    const fetchTrackedBehaviorTypes = async () => {
+      try {
+        const response = await axios.get(
+          `${baseUrl}/tracked-behaviors/v1/types`,
+          { headers },
+        );
+
+        if (current) setTrackedBehaviorTypes(response.data || []);
+      } catch (error) {
+        if (!current) return;
+        console.error("Failed to fetch tracked behavior types", error);
+
+        setTrackedBehaviorTypes([
+          {
+            code: "PHONE_OUT",
+            displayName: "Phone Out",
+            consequences: ["WARNING", "PHONE_CONFISCATED", "PARENT_CONTACT"],
+          },
+          {
+            code: "TALKING_DURING_INSTRUCTION",
+            displayName: "Talking During Instruction",
+            consequences: ["WARNING", "SEAT_CHANGE", "LUNCH_DETENTION"],
+          },
+          {
+            code: "INTERRUPTED_CLASSROOM",
+            displayName: "Interrupted Classroom",
+            consequences: ["WARNING", "REFLECTION_FORM", "OFFICE_REFERRAL"],
+          },
+        ]);
+      }
+    };
+    void fetchTrackedBehaviorTypes();
+    return () => { current = false; };
+  }, [headers]);
 
   const getStudentDisplayName = (student: Student) =>
     `${student.lastName}, ${student.firstName}`;
