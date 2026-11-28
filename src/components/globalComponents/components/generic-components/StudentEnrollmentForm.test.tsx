@@ -103,6 +103,48 @@ test("creation precedes enrollment and repeated submits are blocked during both 
   expect(onEnrolled).toHaveBeenCalledWith(savedTeacher());
 });
 
+test("a lost creation response can be retried with an enrollment-only acknowledgement", async () => {
+  const enrollmentIdentity = {
+    studentIdNumber: "saved-student",
+    studentEmail: student.studentEmail,
+    firstName: student.firstName,
+    lastName: student.lastName,
+    school: overview.school.schoolName,
+  };
+  (axios.post as jest.Mock)
+    .mockRejectedValueOnce(new Error("creation response lost"))
+    .mockResolvedValueOnce({ data: { error: "", student: enrollmentIdentity } });
+  const onEnrolled = jest.fn();
+  render(
+    <StudentEnrollmentForm onEnrolled={onEnrolled} onViewClasses={jest.fn()} />,
+  );
+  await fillNew();
+  fireEvent.click(screen.getByRole("button", { name: "Add student to class" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Student creation was not confirmed",
+  );
+  expect(axios.put).not.toHaveBeenCalled();
+  expect(screen.getByLabelText("Student email")).toHaveValue(student.studentEmail);
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Add student to class" })).toBeEnabled(),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Add student to class" }));
+  expect(await screen.findByText("All set")).toBeInTheDocument();
+  expect(screen.getByText(/Synthetic Child is enrolled in/)).toBeInTheDocument();
+  expect(axios.post).toHaveBeenCalledTimes(2);
+  expect(axios.put).toHaveBeenCalledTimes(1);
+  expect(axios.put).toHaveBeenLastCalledWith(
+    expect.stringContaining("/employees/v1/updateClass/"),
+    expect.objectContaining({
+      expectedRosterRevision: teacher.rosterRevision,
+      createOnly: false,
+      classToUpdate: { ...classroom, classRoster: [student.studentEmail] },
+    }),
+    expect.anything(),
+  );
+  expect(onEnrolled).toHaveBeenCalledWith(savedTeacher());
+});
+
 test("confirmed creation survives enrollment failure and reload; retry merges the latest roster without recreating", async () => {
   const otherEmail = "existing@school.test";
   (axios.put as jest.Mock)
