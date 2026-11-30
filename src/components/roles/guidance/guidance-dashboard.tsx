@@ -172,7 +172,7 @@ const GuidanceDashboard = () => {
     } catch (err) {
       setData([]); setErrorMessage(studentSecurityError(err));
     }
-  }, [taskType, email]);
+  }, [taskType]);
 
   const fetchStudentData = useCallback(async () => {
     try {
@@ -269,6 +269,7 @@ const GuidanceDashboard = () => {
     fetchStudentData,
     fetchTeacherData,
     getPunishmentRecord,
+    email,
   ]);
 
   useEffect(() => {

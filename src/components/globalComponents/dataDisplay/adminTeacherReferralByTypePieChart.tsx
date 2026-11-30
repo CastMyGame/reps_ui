@@ -1,11 +1,8 @@
-import React, { useState } from "react";
+import React from "react";
 import ReactEcharts from "echarts-for-react";
 import "./CustomPieChart.css";
 import { TeacherDto } from "src/types/responses";
-import {
-  countLast7Days,
-  GenerateBxByWeek,
-} from "src/helperComponents/helperComponents";
+import { countLast7Days } from "src/helperComponents/helperComponents";
 
 interface AdminTeacherByTypeProps {
   writeUpResponse: TeacherDto[];

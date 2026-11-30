@@ -7,7 +7,7 @@ import {
   TableRow,
   TableCell,
 } from "@mui/material";
-import ArrowDropDownCircleIcon from "@mui/icons-material/ArrowDropDownCircle";
+
 import { dateCreateFormat } from "../../../helperComponents/helperComponents";
 import DeleteForeverIcon from "@mui/icons-material/DeleteForever";
 import CheckBoxIcon from "@mui/icons-material/CheckBox";
@@ -28,11 +28,11 @@ interface ModalState {
 
 const OfficeReferrals: React.FC<OfficeReferralProps> = ({ data }) => {
   const canClose = sessionStorage.getItem("role") === "ADMIN";
-  const [updatePage, setUpdatePage] = useState(false);
+  const [, setUpdatePage] = useState(false);
   const [deletePayload, setDeletePayload] = useState<OfficeReferral | null>(
     null
   );
-  const [toast, setToast] = useState({ visible: false, message: "" });
+  const [, setToast] = useState({ visible: false, message: "" });
   const [textareaValue, setTextareaValue] = useState("");
   const [barOpen, setBarOpen] = useState(true);
 
@@ -43,7 +43,7 @@ const OfficeReferrals: React.FC<OfficeReferralProps> = ({ data }) => {
     data: null,
   });
 
-  const [loadingPunishmentId, setLoadingPunishmentId] = useState<{
+  useState<{
     id: string | null;
     buttonType: string;
   }>({

@@ -89,10 +89,10 @@ const AddTeacherForm: React.FC<AddTeacherProps> = ({ adminDto }) => {
     };
 
     // Check for empty fields and set errors
-    if (data.get("firstName") === "") {
+    if (!String(data.get("firstName") ?? "").trim()) {
       errors.firstName = true;
     }
-    if (data.get("lastName") === "") {
+    if (!String(data.get("lastName") ?? "").trim()) {
       errors.lastName = true;
     }
     if (data.get("studentEmail") === "") {
@@ -122,20 +122,6 @@ const AddTeacherForm: React.FC<AddTeacherProps> = ({ adminDto }) => {
 
     // If there are errors, do not submit the form
     if (Object.values(errors).some((error) => error)) {
-      setTimeout(() => {
-        setFormErrors({
-          firstName: false,
-          lastName: false,
-          email: false,
-          parentPhoneNumber: false,
-          studentEmail: false,
-          parentEmail: false,
-          guidanceEmail: false,
-          address: false,
-          grade: false,
-          studentPhoneNumber: false,
-        });
-      }, 2000);
       return;
     }
 

@@ -1,10 +1,10 @@
-import React, { useState,useEffect } from 'react';
+import React, { useState } from 'react';
 import { StaticDatePicker } from '@mui/x-date-pickers';
 import { LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterLuxon } from '@mui/x-date-pickers/AdapterLuxon';
 import { DateTime } from 'luxon';
 import './scheduler.css';
-import { baseUrl } from 'src/utils/jsonData';
+
 import axios from 'axios';
 import { studentSecurityError } from 'src/utils/studentSecurity';
 import { requireGuidanceRecord, guidancePath } from 'src/utils/guidanceSecurity';

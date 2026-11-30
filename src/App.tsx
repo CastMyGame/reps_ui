@@ -4,15 +4,10 @@ import "./App.css";
 import { NotificationProvider } from "./notifications/NotificationProvider";
 import NotificationHost from "./notifications/NotificationHost";
 import MobileAdminCreateRecord from "./components/mobile/admin/MobileAdminCreateRecord";
-import MobileAdminHome from "./components/mobile/admin/MobileAdminHome";
+
 import ViolationPage from "./forms/ViolationPage";
 import FailureToComplete from "./forms/FailureToComplete";
-import {
-  BrowserRouter as Router,
-  Routes,
-  Route,
-  useLocation,
-} from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Register from "./security/Register";
 import StudentDashboard from "./components/roles/student/DashboardStudent ";
 import AdminDashboard from "./components/roles/admin/adminDashboard";
@@ -53,7 +48,7 @@ import HistoricalCases from "./security/HistoricalCases";
 import RequiredNotifications, { DisciplinaryActionNotice } from "./security/RequiredNotifications";
 
 function App() {
-  const [isLoggedOut, setIsLoggedOut] = useState(false);
+  const [isLoggedOut] = useState(false);
 
   return (
     <div className="App">

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import axios from "axios";
 import { Autocomplete, TextField } from "@mui/material";
 import { baseUrl } from "src/utils/jsonData";
@@ -9,6 +9,7 @@ import {
   CLASS_PERIODS,
   requireSavedRoster,
 } from "src/utils/roster";
+import "./classUpdate.css";
 
 interface Props {
   setPanelName: (value: string) => void;
@@ -16,6 +17,7 @@ interface Props {
   onUpdated?: (teacher: Employee) => void;
 }
 const ClassUpdate = ({ teacher, onUpdated }: Props) => {
+  const editorId = useId();
   const [current, setCurrent] = useState(teacher);
   const [students, setStudents] = useState<Student[]>([]);
   const [choice, setChoice] = useState("");
@@ -144,7 +146,7 @@ const ClassUpdate = ({ teacher, onUpdated }: Props) => {
     }
   };
   return (
-    <section style={{ padding: 20 }}>
+    <section className="class-roster-editor" style={{ padding: 20 }}>
       <h2>Class roster</h2>
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
@@ -164,9 +166,14 @@ const ClassUpdate = ({ teacher, onUpdated }: Props) => {
             gap: 12,
           }}
         >
-          <label>
+          <label
+            className="class-roster-editor__label"
+            htmlFor={`${editorId}-class`}
+          >
             Class
             <select
+              id={`${editorId}-class`}
+              className="class-roster-editor__control"
               aria-label="Class"
               value={choice}
               onChange={(e) => select(e.target.value)}
@@ -184,16 +191,27 @@ const ClassUpdate = ({ teacher, onUpdated }: Props) => {
           </label>
           {choice === "new" && (
             <>
-              <label htmlFor="className">Class Name</label>
+              <label
+                className="class-roster-editor__label"
+                htmlFor={`${editorId}-name`}
+              >
+                Class Name
+              </label>
               <input
-                id="className"
+                id={`${editorId}-name`}
+                className="class-roster-editor__control"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
-              <label>
+              <label
+                className="class-roster-editor__label"
+                htmlFor={`${editorId}-period`}
+              >
                 Class period
                 <select
+                  id={`${editorId}-period`}
+                  className="class-roster-editor__control"
                   aria-label="Class period"
                   required
                   value={period}

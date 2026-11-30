@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Table,
   TableContainer,
@@ -66,22 +66,31 @@ const GlobalPunishmentPanel: React.FC<GlobalPunishmentProps> = ({
   const [filter, setFilter] = useState("OPEN");
   const [loading, setLoading] = useState(false);
 
-  const headers = {
-    Authorization: "Bearer " + sessionStorage.getItem("Authorization"),
-  };
+  const authToken = sessionStorage.getItem("Authorization");
+  const headers = useMemo(() => ({
+    Authorization: "Bearer " + authToken,
+  }), [authToken]);
 
   const url = `${baseUrl}/DTO/v1/punishmentsDTO`;
   const urlArchive = `${baseUrl}/punish/v1/archived`;
+  const requestContext = useMemo(
+    () => ({ headers, roleType, url, urlArchive }),
+    [headers, roleType, url, urlArchive],
+  );
+  const activeContext = useRef<typeof requestContext | null>(null);
+  const requestGeneration = useRef(0);
 
   useEffect(() => {
     setSort(filter);
   }, [filter]);
 
-  useEffect(() => {
-    fetchPunishments();
-  }, []);
-
-  const fetchPunishments = async () => {
+  const fetchPunishments = useCallback(async () => {
+    // A completed action may still hold a callback from an earlier context.
+    if (activeContext.current !== requestContext) return;
+    const request = ++requestGeneration.current;
+    const current = () => activeContext.current === requestContext &&
+      request === requestGeneration.current;
+    const { headers, roleType, url, urlArchive } = requestContext;
     setLoading(true);
 
     try {
@@ -89,6 +98,7 @@ const GlobalPunishmentPanel: React.FC<GlobalPunishmentProps> = ({
         axios.get(url, { headers }),
         axios.get(urlArchive, { headers }),
       ]);
+      if (!current()) return;
 
       const sortedPunishments = punishmentRes.data.sort(
         (a: PunishmentDto, b: PunishmentDto) =>
@@ -120,11 +130,21 @@ const GlobalPunishmentPanel: React.FC<GlobalPunishmentProps> = ({
         setArchivedData(sortedArchived);
       }
     } catch (error) {
-      console.error(error);
+      if (current()) console.error(error);
     } finally {
-      setLoading(false);
+      if (current()) setLoading(false);
     }
-  };
+  }, [requestContext]);
+
+  useEffect(() => {
+    const generation = requestGeneration;
+    activeContext.current = requestContext;
+    void fetchPunishments();
+    return () => {
+      activeContext.current = null;
+      generation.current++;
+    };
+  }, [fetchPunishments, requestContext]);
 
   //Merging the punishment and arhcived data
 

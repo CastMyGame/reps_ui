@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import './guidanceRequestModal.css';
-import { Box, Chip, FormControl, InputLabel, MenuItem, Select, SelectChangeEvent, TextField } from '@mui/material';
+import { Box, Chip, MenuItem, Select, SelectChangeEvent, TextField } from '@mui/material';
 import axios from 'axios';
 import { useRef } from 'react';
 import { studentSecurityError } from 'src/utils/studentSecurity';

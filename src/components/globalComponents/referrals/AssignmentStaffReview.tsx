@@ -64,7 +64,7 @@ export default function AssignmentStaffReview({ id, onClose, onSaved }: { id: st
         </select></label>
         <label>Recovery explanation<textarea aria-label="Recovery explanation" value={feedback} onChange={e => setFeedback(e.target.value)} disabled={busy} maxLength={2000} /></label>
         <label><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} disabled={busy} />I verified this assignment and authorize recovery. Existing descriptions and submission history will be preserved.</label>
-        <button type="button" disabled={busy || !templateId || !confirmed || (view.recoveryRequired || view.caseStatus === "PENDING") && !feedback.trim()} onClick={() => void change("bind", { templateId, confirmRestart: true, feedback })}>Attach assignment</button>
+        <button type="button" disabled={busy || !templateId || !confirmed || ((view.recoveryRequired || view.caseStatus === "PENDING") && !feedback.trim())} onClick={() => void change("bind", { templateId, confirmRestart: true, feedback })}>Attach assignment</button>
       </>}
     </>}
   </section></div>;

@@ -1,65 +1,23 @@
+import { confirmedLogin, loginFailure } from "../../../security/accountAccessFeedback";
 import { loginRole } from "../../../utils/accountAdministration";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import "./landing-01.css";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { baseUrl } from "src/utils/jsonData";
-import Snackbar from "@mui/material/Snackbar";
+
 import Alert from "@mui/material/Alert";
 import { AccordionItem } from "./AccordianItem";
 import { useGoogleSignIn } from "../../../security/useGoogleSignIn";
 import "../../../security/google-sign-in.css";
 
-const summaryData = [
-  {
-    title: "Positive Culture",
-    b1: "REPS features the latest positive shout-outs at the top of every page, emphasizing what’s going well in the school instead of focusing what’s going wrong",
-    b2: "Teachers receive insights into their ratio of positive to negative parent communication, promoting a healthy balance of support and accountability.",
-    b3: "We support support PBIS strategies through an integrated token economy system",
-  },
 
-  {
-    title: "Improved Communication",
-    b1: "Streamline parent communication by combining contacting and logging into a single step.",
-    b2: "Teachers can easily send mass messages to multiple students parents who need the same communication.",
-    b3: "Streamline communication within the school to identify students requiring additional support, those requiring additional accountability, and informing mentors/coaches when students on their team/caseload receive new parent communication.",
-  },
 
-  {
-    title: "Supports for Exceptional Students",
-    b1: "Modified assignments help ensure that students with IEPs and 504 plans are held accountable for their learning in a way that is fair and tailored to their needs.",
-    b2: "The suspension tracker in conjunction with restorative assignments reduces time outside of the class and informs administrators when additional services may be needed.",
-  },
 
-  {
-    title: "Data That Inspires Action",
-    b1: "Teachers have access to a dashboard that provides, a snap shot for the week, longitudinal data for their class, an overview of parent communication, students requiring support, and those who have not been recently received parent communication.",
-    b2: "The admin dashboard identifies students and teachers requiring assistance, highlights the classroom with the greatest needs per period, and additional longitudinal school data.",
-  },
-
-  {
-    title: "Automated Support",
-    b1: "Provide teachers with clear, user-friendly standard operating procedures (SOPs) and leverage automation to ensure consistent and faithful implementation.",
-    b2: "Automatically advance students through the progressive discipline plan, increasing support at each level.",
-    b3: "Utilize a dashboard with automated reminders for follow-up appointments and streamline school counselor support",
-  },
-];
-
-const testimonialData = [
-  {
-    text: "The immediacy of the system allowed me to restore a relationship that was damaged after I wrote up for being tardy. After completing the referral, the mother informed me that the student was late because their father was undergoing emergency surgery. This allowed me to remove the referral, check in with the student, and restore the relationship.",
-  },
-  {
-    text: "With other discipline management systems, we always see the negatives, but with REPS, we were able to see the positive things other teachers were saying about our students. This made it so much easier to start productive conversations with my students and allowed the students to feel seen when they are doing something positive.",
-  },
-  {
-    text: "The system was so much easier to work with than our previous behavior management system. I no longer had to keep track of which offense the students were on, and the dashboard provided insights that led to a change in how I managed cell phones, which significantly improved class participation..",
-  },
-];
 
 const LandingPage = () => {
-  const [text, setText] = useState(""); // Initialize state for the textarea
-  const [booking, setBooking] = useState<boolean>(false);
+  const [, setText] = useState(""); // Initialize state for the textarea
+  useState<boolean>(false);
 
   const [searchParams] = useSearchParams();
 
@@ -127,6 +85,8 @@ const LandingPage = () => {
   };
 
   const [warningToast, setWarningToast] = useState(false);
+  const [loginMessage, setLoginMessage] = useState("");
+  const loginPending = useRef(false);
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
@@ -219,62 +179,31 @@ const LandingPage = () => {
     currentTarget: HTMLFormElement | undefined;
   }) => {
     event.preventDefault();
+    if (loginPending.current || googleSignIn.pending) return;
     const data = new FormData(event.currentTarget);
-    const payload = {
-      username: data.get("username"),
-      password: data.get("password"),
-    };
+    const username = String(data.get("username") ?? "").trim();
+    const password = String(data.get("password") ?? "");
+    if (!username || !password) { setLoginMessage("Enter your username and password."); setWarningToast(true); return; }
+    loginPending.current = true;
     setLoading(true);
-
-    try {
-      const res = await axios.post(`${baseUrl}/auth`, payload);
-      if (res.data?.userModel) {
-        const token = res.data.response;
-        const userName = res.data.userModel.firstName;
-        const schoolName = res.data.userModel.school ?? res.data.userModel.schoolName ?? "";
-        const email = res.data.userModel.username;
-        const role = loginRole(res.data.userModel);
-        sessionStorage.setItem("Authorization", token);
-        sessionStorage.setItem("loginMethod", "PASSWORD");
-        sessionStorage.setItem("userName", userName);
-        sessionStorage.setItem("schoolName", schoolName);
-        sessionStorage.setItem("email", email);
-        sessionStorage.setItem("role", role);
-        setLoading(false);
-        routeChange(role);
-        setModalType("");
-      } else {
-        // Handle the case where the expected data is missing
-        console.error(
-          "Data or userModel is null or undefined in the response."
-        );
-        // You can set a warning or error state here if needed
-        setLoading(false);
-        setWarningToast(true);
-        setTimeout(() => {
-          setWarningToast(false);
-        }, 2000);
-      }
-    } catch (error) {
-
-      setLoading(false);
-      setWarningToast(true);
-      setTimeout(() => {
-        setWarningToast(false);
-      }, 2000);
-      //
-      // Handle the error as needed
-    }
-  };
-
-  const handleClose = (
-    event: React.SyntheticEvent | Event,
-    reason?: string
-  ) => {
-    if (reason === "clickaway") {
-      return;
-    }
     setWarningToast(false);
+    try {
+      const res = await axios.post(`${baseUrl}/auth`, { username, password });
+      const confirmed = confirmedLogin(res.data);
+      if (!confirmed) { setLoginMessage(loginFailure()); setWarningToast(true); return; }
+      const { user, token, role } = confirmed;
+      sessionStorage.setItem("Authorization", token);
+      sessionStorage.setItem("loginMethod", "PASSWORD");
+      sessionStorage.setItem("userName", user.firstName || user.username);
+      sessionStorage.setItem("schoolName", user.school ?? user.schoolName ?? "");
+      sessionStorage.setItem("email", user.username);
+      sessionStorage.setItem("role", role);
+      routeChange(role);
+      setModalType("");
+    } catch (error) {
+      setLoginMessage(loginFailure(error));
+      setWarningToast(true);
+    } finally { loginPending.current = false; setLoading(false); }
   };
 
   // Keep both authentication methods available from the same login modal.
@@ -338,6 +267,8 @@ const LandingPage = () => {
               <form
                 className="form-container"
                 onSubmit={HandleLogin}
+                aria-label="Sign in with password"
+                aria-busy={loading}
                 style={{
                   alignItems: "stretch",
                   flexDirection: "column",
@@ -350,32 +281,21 @@ const LandingPage = () => {
                 <div className="form-column" style={{ alignItems: "center", display: "flex", flexDirection: "column", width: "100%" }}>
                   <label htmlFor="uName">User Name*</label>
                   <br />
-                  <input type="text" id="uName" name="username" autoComplete="username" required style={{ maxWidth: 360, width: "100%" }} />
+                  <input type="text" id="uName" name="username" autoComplete="username" disabled={loading} required style={{ maxWidth: 360, width: "100%" }} />
                 </div>
                 <div className="form-column" style={{ alignItems: "center", display: "flex", flexDirection: "column", width: "100%" }}>
                   <label htmlFor="password">Password*</label>
                   <br />
-                  <input type="password" id="password" name="password" autoComplete="current-password" required style={{ maxWidth: 360, width: "100%" }} />
+                  <input type="password" id="password" name="password" autoComplete="current-password" disabled={loading} required style={{ maxWidth: 360, width: "100%" }} />
                 </div>
               </div>
 
-              <Snackbar
-                open={warningToast}
-                autoHideDuration={6000}
-                onClose={handleClose}
-              >
-                <Alert
-                  onClose={handleClose}
-                  severity="error"
-                  sx={{ width: "100%" }}
-                >
-                  Email or Password is incorrect
-                </Alert>
-              </Snackbar>
+              {warningToast && <Alert severity="error">{loginMessage}</Alert>}
 
               <input
                 style={{ borderRadius: 30, height: "42px", margin: "16px auto 0", width: "200px" }}
                 type="submit"
+                disabled={loading || googleSignIn.pending}
                 value={loading ? "Loading..." : "Sign In"}
               />
               <a

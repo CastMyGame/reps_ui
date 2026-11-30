@@ -1,137 +1,41 @@
-import React, { useState, useEffect } from "react";
-import Avatar from "@mui/material/Avatar";
-import Button from "@mui/material/Button";
-import TextField from "@mui/material/TextField";
-import Snackbar from "@mui/material/Snackbar";
-import MuiAlert from "@mui/material/Alert";
-import Box from "@mui/material/Box";
-import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
-import Typography from "@mui/material/Typography";
+import { FormEvent, useRef, useState } from "react";
+import { Alert, Box, Button, Container, TextField } from "@mui/material";
 import axios from "axios";
-import { useNavigate, useParams } from "react-router-dom";
-import CircularProgress from "@mui/material/CircularProgress";
 import { baseUrl } from "../utils/jsonData";
-import "./modal.css";
+import { recoveryAcknowledgment, recoveryFailure } from "./accountAccessFeedback";
 
-const Alert = React.forwardRef<
-  HTMLDivElement,
-  React.ComponentProps<typeof MuiAlert>
->(function Alert(props, ref) {
-  return <MuiAlert elevation={6} ref={ref} variant="filled" {...props} />;
-});
-
-enum AlertSeverity {
-  Success = "success",
-  Error = "error",
-  Info = "info",
-  Warning = "warning",
-}
-
-const ForgotPassword = () => {
-  const [loading, setLoading] = useState(false);
-  const [alertOpen, setAlertOpen] = useState(false);
-  const [alertSeverity, setAlertSeverity] = useState<AlertSeverity>(
-    AlertSeverity.Success
-  );
-  const [alertMessage, setAlertMessage] = useState("");
-
-  const { token } = useParams<{ token: string }>();
-  const navigate = useNavigate();
-
-  const showToast = (severity: AlertSeverity, message: string) => {
-    setAlertSeverity(severity);
-    setAlertMessage(message);
-    setAlertOpen(true);
-    setTimeout(() => {
-      setAlertOpen(false);
-    }, 6000);
-  };
-
-  const [formData, setFormData] = useState({
-    email: "",
-  });
-
-  useEffect(() => {
-    if (token) {
-      const tokenFromUrl = decodeURIComponent(token);
-      setFormData((prev) => ({
-        ...prev,
-        token: tokenFromUrl,
-      }));
-    }
-  }, [token]);
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+export default function ForgotPassword() {
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [complete, setComplete] = useState(false);
+  const [error, setError] = useState("");
+  const lock = useRef(false);
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setLoading(true);
-
+    if (lock.current || complete) return;
+    if (!email.trim()) { setError("Enter your registered REPS email."); return; }
+    lock.current = true;
+    setBusy(true);
+    setError("");
     try {
-      await axios.post(`${baseUrl}/forgot-password`, {
-        email: formData.email,
-      });
-
-      showToast(AlertSeverity.Success, "If account access is available, setup instructions have been requested. Students without private mailbox access should ask their teacher.");
-      setTimeout(() => {
-        navigate("/login");
-      }, 2000);
-    } catch (error) {
-
-      showToast(AlertSeverity.Error, "Password setup is unavailable. Check the registered email; pending or inactive accounts require school administrator activation first.");
-      setFormData((prev) => ({
-        ...prev,
-        newPassword: "",
-      }));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <Box className="pop-modal">
-      <Avatar sx={{ m: 1, bgcolor: "grey" }}>
-        <LockOutlinedIcon />
-      </Avatar>
-      <Typography component="h1" variant="h5">
-        Forgot Your Password?
-      </Typography>
-      <p>Use your registered REPS email to set or reset your password. Your school administrator must approve access first. Students without private mailbox access can ask their teacher for a school setup credential. Google login uses the same registered email; Gmail sending authorization is separate.</p>
-
-      {loading ? (
-        <CircularProgress style={{ marginTop: "10px" }} color="secondary" />
-      ) : (
-        <Box component="form" onSubmit={handleSubmit} noValidate sx={{ mt: 1 }}>
-          <TextField
-            margin="normal"
-            required
-            fullWidth
-            value={formData.email}
-            id="email"
-            label="Enter email"
-            name="email"
-            autoComplete=""
-            autoFocus
-            onChange={(e) =>
-              setFormData({ ...formData, email: e.target.value })
-            }
-          />
-
-          <br />
-          <Snackbar open={alertOpen} autoHideDuration={6000}>
-            <Alert severity={alertSeverity} sx={{ width: "100%" }}>
-              {alertMessage}
-            </Alert>
-          </Snackbar>
-          <Button
-            type="submit"
-            fullWidth
-            variant="contained"
-            sx={{ mt: 3, mb: 2 }}
-          >
-            Reset
-          </Button>
-        </Box>
-      )}
+      const response = await axios.post(`${baseUrl}/forgot-password`, { email: email.trim() });
+      if (response.status !== 202) throw new Error("Unconfirmed recovery response");
+      setComplete(true);
+    } catch (requestError) {
+      setError(recoveryFailure(requestError));
+    } finally { lock.current = false; setBusy(false); }
+  }
+  return <Container component="main" maxWidth="sm">
+    <Box sx={{ my: 3, p: { xs: 2, sm: 3 }, color: "text.primary", bgcolor: "background.paper", borderRadius: 2 }}>
+      <h1>Request password setup</h1>
+      <p>Use your registered REPS email. Your school must approve access first. Students without a private mailbox can ask their teacher for a school setup credential. Google login uses the same registered email; Gmail sending authorization is separate.</p>
+      {error && <Alert severity="error">{error}</Alert>}
+      {complete && <Alert severity="success">{recoveryAcknowledgment}</Alert>}
+      <Box component="form" onSubmit={submit} aria-label="Account recovery" aria-busy={busy}>
+        <TextField required fullWidth margin="normal" id="recovery-email" type="email" label="Enter email" autoComplete="email" value={email} disabled={busy || complete} onChange={e => setEmail(e.target.value)} />
+        <Button type="submit" disabled={busy || complete} fullWidth variant="contained" sx={{ my: 2 }}>{busy ? "Requesting instructions…" : "Reset"}</Button>
+      </Box>
+      <p><a href="/login">Back to sign in</a> · <a href="/set-password">Use a school setup credential</a></p>
     </Box>
-  );
-};
-
-export default ForgotPassword;
+  </Container>;
+}

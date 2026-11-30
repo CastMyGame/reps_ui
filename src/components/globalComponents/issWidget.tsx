@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import Typography from "@mui/material/Typography";
 import axios from "axios";
 import { baseUrl } from "../../utils/jsonData";
-import jsPDF from "jspdf";
+
 import DetentionTimer from "./detentionTimer/detentionTimer";
 import { PunishmentDto } from "src/types/responses";
 

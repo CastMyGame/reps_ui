@@ -12,7 +12,7 @@ interface StudentReferralsProps {
 }
 
 const StudentReferralsByWeek: React.FC<StudentReferralsProps> = ({ data }) => {
-  const [rangeWeeks, setRangeWeeks] = useState(10);
+  const [rangeWeeks] = useState(10);
   const [xAxisData, setXAxisData] = useState<string[]>([]);
   const [seriesData, setSeriesData] = useState<any[]>([]);
 

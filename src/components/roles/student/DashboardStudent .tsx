@@ -29,7 +29,7 @@ const StudentDashboard = () => {
   const [punishments, setPunishments] = useState<TeacherReferral[]>([]);
   const [referrals, setReferrals] = useState([]);
   const [modalType, setModalType] = useState("");
-  const [isDropdownOpen, setIsDropdownOpen] = useState("");
+  const [, setIsDropdownOpen] = useState("");
   const [openNotificationDrawer, setOpenNotificationDrawer] = useState(false);
   const [panelName, setPanelName] = useState("openAssignments");
   const [selectAssignmentToStart, setSelectAssignmentToStart] = useState<

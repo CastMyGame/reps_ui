@@ -1,4 +1,4 @@
-import React,{ useCallback, useEffect, useState } from "react";
+import React,{ useEffect, useState } from "react";
 import "./studentDetailsModal.css"
 import { get } from "../../../../utils/api/api";
 import NotesComponent from "../../modals/notes/notes";
@@ -48,35 +48,39 @@ export const StudentDetailsModal:React.FC<StudentDetailsModalProps> = ({studentE
 
 
 
-        const fetchPunishmentData = useCallback(async () => {
+    useEffect(()=>{
+        let current = true;
+        const fetchPunishmentData = async () => {
 
             try {
               const result = await get(
                 `punish/v1/student/punishments/${studentEmail}`
-              );                setData(result)
+              );
+              if (current) setData(result);
             
             } catch (err) {
-              console.error("Error Fetching Data: ", err);
+              if (current) console.error("Error Fetching Data: ", err);
             }
-          }, []);
+          };
 
-          const fetchStudentData = useCallback(async () => {
+          const fetchStudentData = async () => {
             try {
               const result = await get(
                 `student/v1/email/${studentEmail}`
-              );                setStudentData(result)
+              );
+              if (current) setStudentData(result);
             
             } catch (err) {
-              console.error("Error Fetching Data: ", err);
+              if (current) console.error("Error Fetching Data: ", err);
             }
-          }, [updatePage]);
+          };
 
     
 
-    useEffect(()=>{
-        fetchPunishmentData();
-        fetchStudentData()
-    },[fetchPunishmentData,fetchStudentData])
+        void fetchPunishmentData();
+        void fetchStudentData();
+        return () => { current = false; };
+    },[studentEmail,updatePage])
 
     return(
         <div className="student-details-modal">

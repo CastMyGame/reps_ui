@@ -14,8 +14,8 @@ const FailureToComplete = () => {
     firstName: string;
     lastName: string;
   } | null>(null);
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
+  const [, setFirstName] = useState("");
+  const [, setLastName] = useState("");
   const [errorDisplay, setErrorDisplay] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [listOfInfractions, setListOfInfractions] = useState<TeacherReferral[]>(

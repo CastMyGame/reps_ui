@@ -6,6 +6,20 @@ jest.mock("@mui/material",()=>({...jest.requireActual("@mui/material"),Autocompl
 const child={studentEmail:"child@example.test",firstName:"Synthetic",lastName:"Student",spotters:["teacher@example.test"]};
 beforeEach(()=>{jest.resetAllMocks();sessionStorage.clear();sessionStorage.setItem("email","teacher@example.test");(axios.get as jest.Mock).mockImplementation(url=>Promise.resolve({data:url.includes("findBySpotter")?[]:[child]}));jest.spyOn(window,"alert").mockImplementation(()=>{});});
 afterEach(()=>jest.restoreAllMocks());
+
+test("outside-click listener adopts a replacement callback and is removed on unmount", async () => {
+  const first = jest.fn(), next = jest.fn();
+  const view = render(<ManageSpottersPopup contactUsDisplayModal="spotter" setContactUsDisplayModal={first} />);
+  await waitFor(() => expect(screen.getByText("Select student")).toBeEnabled());
+  view.rerender(<ManageSpottersPopup contactUsDisplayModal="spotter" setContactUsDisplayModal={next} />);
+  fireEvent.mouseDown(document.body);
+  expect(first).not.toHaveBeenCalled();
+  expect(next).toHaveBeenCalledTimes(1);
+  expect(next).toHaveBeenCalledWith("spotter");
+  view.unmount();
+  fireEvent.mouseDown(document.body);
+  expect(next).toHaveBeenCalledTimes(1);
+});
 test("duplicate clicks send once and partial result never shows success",async()=>{
   let resolve:any;(axios.put as jest.Mock).mockImplementation(()=>new Promise(done=>{resolve=done;}));
   render(<ManageSpottersPopup contactUsDisplayModal="spotter" setContactUsDisplayModal={jest.fn()}/>);

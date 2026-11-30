@@ -1,8 +1,8 @@
-import React,{ useCallback, useEffect, useState } from "react";
+import React, { useState } from "react";
 import "./studentDetailsModal.css"
-import { get } from "../../../../utils/api/api";
-import NotesComponent from "../../modals/notes/notes";
-import GuidanceRequestModal from "../../modals/requestModal/guidanceRequestModal";
+
+
+
 
 
 
@@ -17,14 +17,7 @@ interface TeacherDetailsModalProps {
     setDisplayModal:any
 }
 
-interface StudentReferralObj {
-    infractionName:string;
-    status:string;
-    teacherEmail:string,
-    infractionDescription:string[];
-    timeCreated:any
 
-}
 
 interface studentObj{
     firstName:string |undefined;
@@ -39,12 +32,12 @@ interface studentObj{
 }
 
 export const TeacherDetailsModal:React.FC<TeacherDetailsModalProps> = ({teacherEmail,setDisplayModal}) =>{
-    const [data,setData] = useState([])
-    const [studentData,setStudentData] = useState<studentObj>()
-    const [noteModal,setNoteModal] = useState<boolean>(false)
-    const [requestModal,setRequestModal] = useState<boolean>(false)
+    useState([]);
+    const [studentData] = useState<studentObj>()
+    const [, setNoteModal] = useState<boolean>(false)
+    const [, setRequestModal] = useState<boolean>(false)
     
-    const [updatePage,setUpdatePage] = useState<boolean>(false)
+    const [, setUpdatePage] = useState<boolean>(false)
 
 
 
