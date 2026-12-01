@@ -76,6 +76,10 @@ const TeacherStudentPanel: React.FC<StudentPanelProps> = ({
   >("all");
 
   const isAdmin = !!(data as AdminOverviewDto)?.teachers;
+  const validClasses = useMemo(
+    () => (data?.teacher?.classes ?? []).filter(classEntry => classEntry.className.trim() !== ""),
+    [data?.teacher?.classes],
+  );
 
   const fetchAdminStudents = async (data: AdminOverviewDto, headers: any) => {
     const url = `${baseUrl}/student/v1/allStudents`;
@@ -227,10 +231,9 @@ const TeacherStudentPanel: React.FC<StudentPanelProps> = ({
   }, [data, rosterRetry]);
 
   useEffect(() => {
-    const classes = data?.teacher?.classes ?? [];
-    if (!classes.some(c => classKey(c) === selectedClass))
-      setSelectedClass(classes[0] ? classKey(classes[0]) : "");
-  }, [data?.teacher?.classes, selectedClass]);
+    if (!validClasses.some(c => classKey(c) === selectedClass))
+      setSelectedClass(validClasses[0] ? classKey(validClasses[0]) : "");
+  }, [validClasses, selectedClass]);
 
   const fetchStudentData = async (studentEmail: string) => {
     try {
@@ -1221,9 +1224,7 @@ const TeacherStudentPanel: React.FC<StudentPanelProps> = ({
                   }}
                 >
                   <option value="">-- Select a Class --</option>
-                  {data?.teacher?.classes
-                    ?.filter((classEntry) => classEntry.className.trim() !== "")
-                    .map((classEntry, index) => (
+                  {validClasses.map((classEntry, index) => (
                       <option key={index} value={classKey(classEntry)}>
                         {classEntry.className} · {classEntry.classPeriod}
                       </option>
