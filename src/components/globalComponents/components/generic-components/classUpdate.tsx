@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import axios from "axios";
 import { Autocomplete, TextField } from "@mui/material";
 import { baseUrl } from "src/utils/jsonData";
@@ -29,34 +29,46 @@ const ClassUpdate = ({ teacher, onUpdated }: Props) => {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
+  const selection = useRef({ email: teacher?.email, key: "" });
   const headers = () => ({
     Authorization: `Bearer ${sessionStorage.getItem("Authorization")}`,
   });
-  const select = (key: string, source = current) => {
+  const select = useCallback((key: string, source: Employee | undefined) => {
+    selection.current = { email: source?.email, key };
     setChoice(key);
     const item = source?.classes?.find((c) => classKey(c) === key);
     setName(item?.className ?? "");
     setPeriod(item?.classPeriod ?? "");
     setRoster([...(item?.classRoster ?? [])]);
-  };
+  }, []);
   useEffect(() => {
     setCurrent(teacher);
+    const validClasses = teacher?.classes?.filter(c => c.className?.trim()) ?? [];
     select(
-      teacher?.email === current?.email &&
-        teacher?.classes?.some((c) => classKey(c) === choice)
-        ? choice
-        : teacher?.classes?.[0]
-          ? classKey(teacher.classes[0])
+      teacher?.email === selection.current.email &&
+        validClasses.some(c => classKey(c) === selection.current.key)
+        ? selection.current.key
+        : validClasses[0]
+          ? classKey(validClasses[0])
           : "new",
       teacher,
     );
-  }, [teacher]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [teacher, select]);
   useEffect(() => {
+    let active = true;
     axios
       .get(`${baseUrl}/student/v1/enrollment-directory`, { headers: headers() })
-      .then((r) => setStudents(r.data))
-      .catch((e) => setError(rosterError(e)));
+      .then((r) => { if (active) setStudents(r.data); })
+      .catch((e) => { if (active) setError(rosterError(e)); });
+    return () => { active = false; };
   }, []);
+  const savedRoster = current?.classes?.find(c => classKey(c) === choice)?.classRoster ?? [];
+  const hasUnsavedChanges = choice === "new"
+    ? !!(name || period || roster.length)
+    : JSON.stringify(roster) !== JSON.stringify(savedRoster);
+  useEffect(() => {
+    if (hasUnsavedChanges) setMessage("");
+  }, [hasUnsavedChanges]);
   const accept = (employee: Employee) => {
     setCurrent(employee);
     onUpdated?.(employee);
@@ -91,15 +103,9 @@ const ClassUpdate = ({ teacher, onUpdated }: Props) => {
         payload.classToUpdate,
         remove ? null : roster,
       );
+      const firstValidClass = response.data.classes?.find((c: Employee["classes"][number]) => c.className?.trim());
+      select(remove ? (firstValidClass ? classKey(firstValidClass) : "new") : classKey(payload.classToUpdate), response.data);
       accept(response.data);
-      if (remove)
-        select(
-          response.data.classes?.[0]
-            ? classKey(response.data.classes[0])
-            : "new",
-          response.data,
-        );
-      else setChoice(classKey(payload.classToUpdate));
       setMessage(
         remove
           ? "Class deleted."
@@ -125,16 +131,18 @@ const ClassUpdate = ({ teacher, onUpdated }: Props) => {
       return;
     inFlight.current = true;
     setBusy(true);
+    setMessage("");
     try {
       const response = await axios.get(
         `${baseUrl}/employees/v1/employees/email/${encodeURIComponent(current.email)}`,
         { headers: headers() },
       );
       accept(response.data);
+      const validClasses = (response.data.classes ?? []).filter((c: Employee["classes"][number]) => c.className?.trim());
       select(
-        response.data.classes?.some((c: any) => classKey(c) === choice)
+        validClasses.some((c: Employee["classes"][number]) => classKey(c) === choice)
           ? choice
-          : "new",
+          : validClasses[0] ? classKey(validClasses[0]) : "new",
         response.data,
       );
       setError("");
@@ -148,9 +156,12 @@ const ClassUpdate = ({ teacher, onUpdated }: Props) => {
   return (
     <section className="class-roster-editor" style={{ padding: 20 }}>
       <h2>Class roster</h2>
+      <p>Saved roster revision: {current?.rosterRevision ?? 0}</p>
+      {hasUnsavedChanges && <p role="status">Unsaved roster changes. Submit to save.</p>}
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
       <form
+        aria-label="Class roster editor"
         onSubmit={(e) => {
           e.preventDefault();
           void save();
@@ -176,7 +187,7 @@ const ClassUpdate = ({ teacher, onUpdated }: Props) => {
               className="class-roster-editor__control"
               aria-label="Class"
               value={choice}
-              onChange={(e) => select(e.target.value)}
+              onChange={(e) => { select(e.target.value, current); setMessage(""); }}
               disabled={busy}
             >
               {(current?.classes ?? [])

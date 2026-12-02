@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import axios from "axios";
 import TeacherDashboard from "./teacherDashboard";
 import { get } from "src/utils/api/api";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 
 jest.mock("axios");
 jest.mock("src/utils/api/api", () => ({ get: jest.fn(), handleLogout: jest.fn() }));
@@ -10,6 +11,7 @@ jest.mock("src/components/globalComponents/updatedLanding/navigation-loggedIn", 
   NavigationLoggedIn: ({ setPanelName }: any) => <nav>
     <button onClick={() => setPanelName("overview")}>Dashboard</button>
     <button onClick={() => setPanelName("classUpdate")}>Edit classes</button>
+    <button onClick={() => setPanelName("student")}>Classes</button>
   </nav>,
 }));
 jest.mock("./teacherOverview", () => ({ __esModule: true, default: ({ students }: any) =>
@@ -33,6 +35,14 @@ jest.mock("src/components/globalComponents/trackedBehaviorPanel", () => () => nu
 const student = { studentEmail: "child@school.test", firstName: "Synthetic", lastName: "Child" };
 const classItem = { className: "Science", classPeriod: "period1", classRoster: [student.studentEmail] };
 const employee = (classes: any[] = []) => ({ email: "teacher@school.test", classes, rosterRevision: 0 });
+function HistoryControls() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  return <><span aria-label="Current route">{pathname}</span><button onClick={() => navigate(-1)}>Back</button><button onClick={() => navigate(1)}>Forward</button></>;
+}
+const renderDashboard = (path = "/dashboard/teacher") => render(<MemoryRouter initialEntries={[path]}>
+  <HistoryControls /><Routes><Route path="/dashboard/teacher/*" element={<TeacherDashboard />} /></Routes>
+</MemoryRouter>);
 beforeEach(() => {
   jest.resetAllMocks();
   sessionStorage.setItem("Authorization", "synthetic-token");
@@ -44,7 +54,7 @@ test("dashboard loading and error resolve through retry to an actionable empty s
   let reject!: (error: Error) => void;
   (get as jest.Mock).mockReturnValueOnce(new Promise((_, fail) => { reject = fail; }))
     .mockResolvedValue({ teacher: employee() });
-  render(<TeacherDashboard />);
+  renderDashboard();
   expect(screen.getByRole("status")).toHaveTextContent("Loading your dashboard");
   await act(async () => { reject(new Error("offline")); });
   expect(screen.getByRole("alert")).toHaveTextContent("could not load your dashboard");
@@ -56,7 +66,7 @@ test("dashboard loading and error resolve through retry to an actionable empty s
 
 test("malformed overview is an error rather than an empty dashboard", async () => {
   (get as jest.Mock).mockResolvedValue({});
-  render(<TeacherDashboard />);
+  renderDashboard();
   expect(await screen.findByRole("alert")).toHaveTextContent("could not load your dashboard");
   expect(screen.queryByRole("button", { name: "Create your first class" })).not.toBeInTheDocument();
 });
@@ -68,7 +78,7 @@ test("first class save and enrollment refresh dashboard counts and names without
     current = { ...current, rosterRevision: current.rosterRevision + 1, classes: [payload.classToUpdate] };
     return Promise.resolve({ data: current });
   });
-  render(<TeacherDashboard />);
+  renderDashboard();
   fireEvent.click(await screen.findByRole("button", { name: "Create your first class" }));
   fireEvent.change(screen.getByLabelText("Class Name"), { target: { value: "Science" } });
   fireEvent.change(screen.getByLabelText("Class period"), { target: { value: "period1" } });
@@ -97,7 +107,7 @@ test("removing the last enrollment clears names and counts and ignores a stale p
     current = { ...current, rosterRevision: 1, classes: [payload.classToUpdate] };
     return Promise.resolve({ data: current });
   });
-  render(<TeacherDashboard />);
+  renderDashboard();
   await screen.findByLabelText("Classroom counts");
   fireEvent.click(screen.getByRole("button", { name: "Edit classes" }));
   fireEvent.click(screen.getByRole("button", { name: "Remove" }));
@@ -112,7 +122,7 @@ test("removing the last enrollment clears names and counts and ignores a stale p
 test("student-name failures offer a read-only retry without losing saved class context", async () => {
   (get as jest.Mock).mockResolvedValue({ teacher: employee([classItem]) });
   (axios.post as jest.Mock).mockRejectedValueOnce(new Error("offline")).mockResolvedValue({ data: [student] });
-  render(<TeacherDashboard />);
+  renderDashboard();
   expect(await screen.findByRole("alert")).toHaveTextContent("saved classes are unchanged");
   expect(screen.getByLabelText("Classroom counts")).toHaveTextContent("1 class · 1 student");
   fireEvent.click(screen.getByRole("button", { name: "Retry student names" }));
@@ -134,7 +144,7 @@ test("deleting the only class restores the first-class action and clears dashboa
   });
   const confirm = jest.spyOn(window, "confirm").mockReturnValue(true);
   try {
-    render(<TeacherDashboard />);
+    renderDashboard();
     await screen.findByLabelText("Classroom counts");
     fireEvent.click(screen.getByRole("button", { name: "Edit classes" }));
     await screen.findByText(/Synthetic.*child@school.test/);
@@ -154,7 +164,7 @@ test("desktop existing-student entry enrolls without creation and refreshes rost
     current = { ...current, rosterRevision: 1, classes: [payload.classToUpdate] };
     return Promise.resolve({ data: current });
   });
-  render(<TeacherDashboard />);
+  renderDashboard();
   fireEvent.click(await screen.findByRole("button", { name: "Enroll existing student" }));
   await waitFor(() => expect(screen.getByLabelText("Existing student")).toBeEnabled());
   fireEvent.change(screen.getByLabelText("Existing student"), { target: { value: student.studentEmail } });
@@ -177,7 +187,7 @@ test("desktop new-student entry retries failed enrollment without recreating and
     current = { ...current, rosterRevision: 1, classes: [payload.classToUpdate] };
     return Promise.resolve({ data: current });
   });
-  render(<TeacherDashboard />);
+  renderDashboard();
   fireEvent.click(await screen.findByRole("button", { name: "Create and enroll new student" }));
   fireEvent.change(screen.getByLabelText("First name"), { target: { value: student.firstName } });
   fireEvent.change(screen.getByLabelText("Last name"), { target: { value: student.lastName } });
@@ -193,4 +203,48 @@ test("desktop new-student entry retries failed enrollment without recreating and
   fireEvent.click(screen.getByRole("button", { name: "Dashboard" }));
   await waitFor(() => expect(screen.getByLabelText("Overview students")).toHaveTextContent("Synthetic Child"));
   expect(screen.getByLabelText("Classroom counts")).toHaveTextContent("1 class · 1 student");
+});
+
+test("Overview to Classes to Edit uses dedicated routes and preserves the shell through Back and Forward", async () => {
+  (get as jest.Mock).mockResolvedValue({ teacher: employee([classItem]) });
+  const open = jest.spyOn(window, "open");
+  try {
+    renderDashboard();
+    await screen.findByLabelText("Overview students");
+    const navigation = screen.getByRole("navigation");
+    fireEvent.click(screen.getByRole("button", { name: "Classes", exact: true }));
+    expect(screen.getByLabelText("Current route")).toHaveTextContent("/dashboard/teacher/classes");
+    expect(screen.getByLabelText("Class rosters")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Overview students")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Edit Class Rosters" }));
+    expect(screen.getByLabelText("Current route")).toHaveTextContent("/dashboard/teacher/classes/edit");
+    expect(screen.getByRole("heading", { name: "Class roster" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Class rosters")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Classroom counts")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Student enrollment")).not.toBeInTheDocument();
+    expect(screen.getByRole("navigation")).toBe(navigation);
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByLabelText("Class rosters")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Class roster" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    await screen.findByLabelText("Overview students");
+    fireEvent.click(screen.getByRole("button", { name: "Forward" }));
+    await screen.findByLabelText("Class rosters");
+    fireEvent.click(screen.getByRole("button", { name: "Forward" }));
+    await screen.findByRole("heading", { name: "Class roster" });
+    expect(screen.getByRole("navigation")).toBe(navigation);
+    expect(open).not.toHaveBeenCalled();
+  } finally { open.mockRestore(); }
+});
+
+test("a direct editor route loads teacher state without rendering Overview or its enrichment failure", async () => {
+  (get as jest.Mock).mockResolvedValue({ teacher: employee([classItem]) });
+  (axios.post as jest.Mock).mockRejectedValue({ response: { status: 403 } });
+  renderDashboard("/dashboard/teacher/classes/edit");
+  await screen.findByRole("heading", { name: "Class roster" });
+  await waitFor(() => expect(axios.post).toHaveBeenCalled());
+  expect(screen.getByRole("navigation")).toBeInTheDocument();
+  expect(screen.queryByLabelText("Overview students")).not.toBeInTheDocument();
+  expect(screen.queryByText(/We could not load your student names/)).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Submit" })).toBeEnabled();
 });

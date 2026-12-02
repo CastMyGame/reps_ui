@@ -116,7 +116,7 @@ function AccountControls({
   );
 }
 
-export default function SchoolAccountManagement() {
+export default function SchoolAccountManagement({ onManageClasses }: { onManageClasses?: (teacher: Employee) => void } = {}) {
   const [classTeacher, setClassTeacher] = useState<Employee>();
   const [users, setUsers] = useState<UserModel[]>([]);
   const [search, setSearch] = useState("");
@@ -200,7 +200,11 @@ export default function SchoolAccountManagement() {
   const manageClasses = async (user: UserModel) => {
     if (lock.current || !administrator) return;
     lock.current = true; setLoading(true); setError(""); setClassTeacher(undefined);
-    try { const result = await api.get<Employee>(`/employees/v1/employees/email/${encodeURIComponent(user.username)}`); setClassTeacher(result.data); }
+    try {
+      const result = await api.get<Employee>(`/employees/v1/employees/email/${encodeURIComponent(user.username)}`);
+      if (onManageClasses) onManageClasses(result.data);
+      else setClassTeacher(result.data);
+    }
     catch (failure) { setError(accountError(failure)); }
     finally { lock.current = false; setLoading(false); }
   };
