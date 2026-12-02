@@ -145,7 +145,7 @@ function App() {
 
               {/* Use AuthRoute for role-based access control */}
               <Route
-                path="/dashboard/admin"
+                path="/dashboard/admin/*"
                 element={
                   <AuthRoute allowedRoles={["ADMIN"]} userRole={"ADMIN"}>
                     <AdminDashboard />
@@ -169,7 +169,7 @@ function App() {
                 }
               />
               <Route
-                path="/dashboard/teacher"
+                path="/dashboard/teacher/*"
                 element={
                   <AuthRoute allowedRoles={["TEACHER"]} userRole={"TEACHER"}>
                     <TeacherDashboard />

@@ -32,7 +32,66 @@ beforeEach(() => {
   jest.spyOn(window, "alert").mockImplementation(() => {});
   jest.spyOn(window, "confirm").mockReturnValue(true);
 });
-afterEach(async () => { await act(async () => {}); jest.restoreAllMocks(); });
+afterEach(() => { jest.restoreAllMocks(); });
+
+test("a one-student draft is not a saved roster until the guarded update succeeds", async () => {
+  const original = { ...teacher(), rosterRevision: 7, classes: [{ ...teacher().classes[0], classRoster: ["student@school.test", "b@other.test", "c@other.test"] }] };
+  let finish!: (value: any) => void;
+  (axios.put as jest.Mock).mockReturnValue(new Promise(resolve => { finish = resolve; }));
+  render(<ClassUpdate teacher={original} setPanelName={jest.fn()} />);
+  await screen.findByText(/Synthetic/);
+  fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[2]);
+  fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[1]);
+  expect(screen.getAllByRole("button", { name: "Remove" })).toHaveLength(1);
+  expect(screen.getByRole("status")).toHaveTextContent("Unsaved roster changes");
+  expect(screen.getByText("Saved roster revision: 7")).toBeInTheDocument();
+  expect(axios.put).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+  expect(axios.put).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ expectedRosterRevision: 7, classToUpdate: expect.objectContaining({ classRoster: ["student@school.test"] }) }), expect.anything());
+  expect(screen.queryByText("Roster saved.")).not.toBeInTheDocument();
+  await act(async () => { finish({ data: { ...original, rosterRevision: 8, classes: [{ ...original.classes[0], classRoster: ["student@school.test"] }] } }); });
+  expect(await screen.findByText("Roster saved.")).toBeInTheDocument();
+  expect(screen.queryByText(/Unsaved roster changes/)).not.toBeInTheDocument();
+  expect(screen.getByText("Saved roster revision: 8")).toBeInTheDocument();
+  expect(original.classes[0].classRoster).toHaveLength(3);
+  fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+  expect(screen.queryByText("Roster saved.")).not.toBeInTheDocument();
+  expect(screen.getByText(/Unsaved roster changes/)).toBeInTheDocument();
+});
+
+test.each([403, 409])("a failed %s save keeps its one-student draft and the old saved revision until reload", async status => {
+  const original = { ...teacher(), rosterRevision: 4, classes: [{ ...teacher().classes[0], classRoster: ["student@school.test", "b@other.test", "c@other.test"] }] };
+  (axios.put as jest.Mock).mockRejectedValue({ response: { status } });
+  render(<ClassUpdate teacher={original} setPanelName={jest.fn()} />);
+  await screen.findByText(/Synthetic/);
+  fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[2]);
+  fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[1]);
+  fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+  await screen.findByRole("alert");
+  expect(screen.getAllByRole("button", { name: "Remove" })).toHaveLength(1);
+  expect(screen.getByText(/Unsaved roster changes/)).toBeInTheDocument();
+  expect(screen.getByText("Saved roster revision: 4")).toBeInTheDocument();
+  expect(screen.queryByText("Roster saved.")).not.toBeInTheDocument();
+  (axios.get as jest.Mock).mockResolvedValueOnce({ data: original });
+  fireEvent.click(screen.getByRole("button", { name: "Reload classes" }));
+  await waitFor(() => expect(screen.getAllByRole("button", { name: "Remove" })).toHaveLength(3));
+  expect(screen.queryByText(/Unsaved roster changes/)).not.toBeInTheDocument();
+  expect(axios.put).toHaveBeenCalledTimes(1);
+});
+
+test("the editor selects from valid classes and falls back when its selection disappears", async () => {
+  const science = { ...teacher().classes[0] };
+  const math = { ...science, className: "Math", classPeriod: "period2", classRoster: ["math@school.test"] };
+  const source = { ...teacher(), classes: [{ className: "", classPeriod: "", classRoster: [] }, science, math] };
+  const view = render(<ClassUpdate teacher={source} setPanelName={jest.fn()} />);
+  const select = screen.getByRole("combobox", { name: "Class", exact: true }) as HTMLSelectElement;
+  expect(screen.getByRole("option", { name: "Science · period1", selected: true })).toBeInTheDocument();
+  fireEvent.change(select, { target: { value: screen.getByRole("option", { name: "Math · period2" }).getAttribute("value") } });
+  expect(screen.getByText("math@school.test")).toBeInTheDocument();
+  view.rerender(<ClassUpdate teacher={{ ...source, classes: [source.classes[0], science] }} setPanelName={jest.fn()} />);
+  expect(screen.getByRole("option", { name: "Science · period1", selected: true })).toBeInTheDocument();
+  expect(screen.queryByText("math@school.test")).not.toBeInTheDocument();
+});
 test("teacher updates own class with a guarded revision", async () => {
   (axios.put as jest.Mock).mockImplementation((_url, payload) => Promise.resolve({ data: { ...teacher(), rosterRevision: 1, classes: [payload.classToUpdate] } }));
   render(<ClassUpdate teacher={teacher()} setPanelName={jest.fn()} />);
@@ -140,7 +199,8 @@ test("conflicting removal preserves input and never claims success", async () =>
   fireEvent.click(screen.getByRole("button", { name: "Remove" }));
   fireEvent.click(screen.getByRole("button", { name: "Submit" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("input is preserved");
-  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  expect(screen.queryByText("Roster saved.")).not.toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent("Unsaved roster changes");
   expect(axios.put).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ classToUpdate: expect.objectContaining({ classRoster: [] }) }), expect.anything());
 });
 
@@ -165,7 +225,7 @@ test("first-class repeated submits issue only one creation request and then use 
   render(<ClassUpdate teacher={{ ...teacher(), classes: [], rosterRevision: 0 }} onUpdated={callback} setPanelName={jest.fn()} />);
   fireEvent.change(screen.getByLabelText("Class Name"), { target: { value: "First class" } });
   fireEvent.change(screen.getByLabelText("Class period"), { target: { value: "period1" } });
-  const form = screen.getByRole("button", { name: "Submit" }).closest("form")!;
+  const form = screen.getByRole("form", { name: "Class roster editor" });
   fireEvent.submit(form);
   fireEvent.submit(form);
   expect(axios.put).toHaveBeenCalledTimes(1);

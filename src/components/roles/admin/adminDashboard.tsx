@@ -1,4 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { dashboardPaths, useDashboardPanel } from "src/utils/dashboardRoutes";
+import SchoolAccountManagement from "src/components/globalComponents/users/SchoolAccountManagement";
+import AdminClassRosterPage from "src/components/globalComponents/components/generic-components/AdminClassRosterPage";
 import Drawer from "@mui/material/Drawer";
 import CreatePunishmentPanel from "src/components/globalComponents/referrals/createPunishmentPanel";
 import CreateNewStudentPanel from "src/components/globalComponents/users/createNewStudentPanel";
@@ -32,7 +36,9 @@ const Alert = React.forwardRef<
 const AdminDashboard = () => {
   const [loggedIn, setLoggedIn] = useState(true);
   const [openNotificationDrawer, setOpenNotificationDrawer] = useState(false);
-  const [panelName, setPanelName] = useState("overview");
+  const { panelName, setPanelName } = useDashboardPanel("/dashboard/admin");
+  const navigate = useNavigate();
+  const hasOverview = useRef(false);
   const [modalType, setModalType] = useState("");
   const [adminDto, setAdminDto] = useState<AdminOverviewDto | null>(null);
   const [toast, setToast] = useState({ visible: false, message: "" });
@@ -68,13 +74,14 @@ const AdminDashboard = () => {
     const fetchPunishmentData = async () => {
       try {
         const result = await get("DTO/v1/AdminOverviewData");
+        hasOverview.current = true;
         setAdminDto(result);
       } catch (err) {
         console.error("Error Fetching Data: ", err);
       }
     };
 
-    if (panelName === "overview") {
+    if (panelName === "overview" || !hasOverview.current) {
       fetchPunishmentData();
     }
   }, [panelName]);
@@ -116,57 +123,58 @@ const AdminDashboard = () => {
           />
         </div>
 
-        <div className="header">
+        <main className="header" aria-label="Administrator workspace">
           <div className="">
             <div className="left-main">
               <div className="main-content-panel">
-                {!adminDto ? (
+                <Routes>
+                <Route index element={!adminDto ? (
                   <LoadingWheelPanel />
                 ) : (
-                  panelName === "overview" && (
                     <AdminOverviewPanel adminDto={adminDto} />
-                  )
-                )}
-                {panelName === "viewTeacher" && adminDto && (
-                  <AdminTeacherPanel adminDto={adminDto} />
-                )}
-                {panelName === "student" && adminDto && (
+                )} />
+                <Route path={dashboardPaths.viewTeacher} element={adminDto ? <AdminTeacherPanel adminDto={adminDto} /> : <LoadingWheelPanel />} />
+                <Route path={dashboardPaths.student} element={adminDto ? (
                   <TeacherStudentPanel
                     setPanelName={setPanelName}
                     data={adminDto}
                   />
-                )}
-                {panelName === "punishment" && (
+                ) : <LoadingWheelPanel />} />
+                <Route path={dashboardPaths.classUpdate} element={<SchoolAccountManagement onManageClasses={teacher => navigate(`/dashboard/admin/classes/edit/${encodeURIComponent(teacher.email)}`)} />} />
+                <Route path={`${dashboardPaths.classUpdate}/:teacherEmail`} element={<AdminClassRosterPage />} />
+                <Route path={dashboardPaths.punishment} element={
                   <GlobalPunishmentPanel roleType={"admin"} />
-                )}
-                {panelName === "createPunishment" && adminDto && (
+                } />
+                <Route path={dashboardPaths.createPunishment} element={adminDto ? (
                   <CreatePunishmentPanel
                     setPanelName={setPanelName}
                     data={adminDto}
                   />
-                )}
-                {panelName === "createOfficeReferral" && adminDto && (
+                ) : <LoadingWheelPanel />} />
+                <Route path={dashboardPaths.createOfficeReferral} element={adminDto ? (
                   <CreateOfficeReferralPanel data={adminDto} />
-                )}
-                {panelName === "createNewStudent" && <CreateNewStudentPanel />}
-                {panelName === "userManagement" && adminDto && (
+                ) : <LoadingWheelPanel />} />
+                <Route path="students/new" element={<CreateNewStudentPanel />} />
+                <Route path={dashboardPaths.userManagement} element={adminDto ? (
                   <AddTeacherForm adminDto={adminDto} />
-                )}
-                {panelName === "studentManagement" && <EditStudentPanel />}
-                {panelName === "archived" && (
+                ) : <LoadingWheelPanel />} />
+                <Route path={dashboardPaths.studentManagement} element={<EditStudentPanel />} />
+                <Route path={dashboardPaths.archived} element={
                   <GlobalArchivedPunishmentPanel
                     filter={"PENDING"}
                     roleType={"admin"}
                   />
-                )}
-                {panelName === "createEditAssignments" && <AssignmentManager />}
-                {panelName === "spendPoints" && adminDto && (
+                } />
+                <Route path={dashboardPaths.createEditAssignments} element={<AssignmentManager />} />
+                <Route path={dashboardPaths.spendPoints} element={adminDto ? (
                   <SpendPage data={adminDto} />
-                )}
+                ) : <LoadingWheelPanel />} />
+                <Route path="*" element={<Navigate to="/dashboard/admin" replace />} />
+                </Routes>
               </div>
             </div>
           </div>
-        </div>
+        </main>
 
         <Drawer
           anchor="right"

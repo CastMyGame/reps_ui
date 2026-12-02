@@ -182,6 +182,12 @@ export const NavigationAdmin: React.FC<NavigationAdminProps> = (props) => {
                   Create A Student
                 </AccessibleDiv>
                 <AccessibleDiv
+                  onClick={() => dropdownHandler("classUpdate")}
+                  className="item page-scroll"
+                >
+                  Edit Class Rosters
+                </AccessibleDiv>
+                <AccessibleDiv
                   onClick={() => dropdownHandler("studentManagement")}
                   className="item page-scroll"
                 >

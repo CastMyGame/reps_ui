@@ -25,6 +25,8 @@ import { TeacherOverviewDto } from "src/types/responses.js";
 import { TeacherAssignmentTemplatesPanel } from "src/components/globalComponents/components/generic-components/teacherAssignmentTemplateModel";
 import TrackedBehaviorPanel from "src/components/globalComponents/trackedBehaviorPanel";
 import StudentEnrollmentForm, { EnrollmentMode } from "src/components/globalComponents/components/generic-components/StudentEnrollmentForm";
+import { Navigate, Route, Routes } from "react-router-dom";
+import { dashboardPaths, useDashboardPanel } from "src/utils/dashboardRoutes";
 
 const TeacherDashboard = () => {
   const [loggedIn, setLoggedIn] = useState(true);
@@ -39,8 +41,9 @@ const TeacherDashboard = () => {
   const [rosterError, setRosterError] = useState("");
   const rosterRequest = useRef(0);
   const overviewRequest = useRef(0);
+  const hasOverview = useRef(false);
   const [openNotificationDrawer, setOpenNotificationDrawer] = useState(false);
-  const [panelName, setPanelName] = useState("overview");
+  const { panelName, setPanelName } = useDashboardPanel("/dashboard/teacher");
   const [enrollmentMode, setEnrollmentMode] = useState<EnrollmentMode>("existing");
   const [modalType, setModalType] = useState("");
   const [isDropdownOpen, setIsDropdownOpen] = useState("");
@@ -81,6 +84,7 @@ const TeacherDashboard = () => {
       const response: TeacherOverviewDto = await get("DTO/v1/TeacherOverviewData");
       if (!response?.teacher) throw new Error("Missing teacher overview");
       if (request !== overviewRequest.current) return;
+      hasOverview.current = true;
       setData(response);
       void loadStudents(response.teacher);
     } catch {
@@ -91,7 +95,7 @@ const TeacherDashboard = () => {
   }, [loadStudents]);
 
   useEffect(() => {
-    if (panelName === "overview") void loadOverview();
+    if (panelName === "overview" || !hasOverview.current) void loadOverview();
     setModalType("");
   }, [panelName, loadOverview]);
 
@@ -143,9 +147,9 @@ const TeacherDashboard = () => {
           />
         </div>
 
-        <div className="header">
+        <main className="header" aria-label="Teacher workspace">
           {renderTeacherPanel()}
-        </div>
+        </main>
 
         <Drawer
           anchor="right"
@@ -166,8 +170,8 @@ const TeacherDashboard = () => {
     if (error) return <div role="alert">{error} <button type="button" onClick={() => void loadOverview()}>Retry dashboard</button></div>;
 
     return <div className="teacher-panel">
-      {rosterLoading && <p role="status">Refreshing student names…</p>}
-      {rosterError && <div role="alert">{rosterError} <button type="button" onClick={() => teacher && void loadStudents(teacher)}>Retry student names</button></div>}
+      {["overview", "student"].includes(panelName) && rosterLoading && <p role="status">Refreshing student names…</p>}
+      {["overview", "student"].includes(panelName) && rosterError && <div role="alert">{rosterError} <button type="button" onClick={() => teacher && void loadStudents(teacher)}>Retry student names</button></div>}
       {renderPanels()}
     </div>;
   }
@@ -175,46 +179,52 @@ const TeacherDashboard = () => {
   function renderPanels() {
     return (
       <>
-        {["overview", "student", "classUpdate"].includes(panelName) && <section aria-label="Student enrollment">
+        {["overview", "student"].includes(panelName) && <section aria-label="Student enrollment">
           <button type="button" onClick={() => { setEnrollmentMode("existing"); setPanelName("studentEnrollment"); }}>Enroll existing student</button>
           <button type="button" onClick={() => { setEnrollmentMode("new"); setPanelName("studentEnrollment"); }}>Create and enroll new student</button>
         </section>}
-        {panelName === "studentEnrollment" && <StudentEnrollmentForm initialMode={enrollmentMode} onEnrolled={handleUpdated} onViewClasses={() => setPanelName("student")} />}
-        {panelName === "overview" && !teacher?.classes?.length && <section aria-labelledby="first-class-heading">
+        <Routes>
+        <Route index element={<>
+        {!teacher?.classes?.length && <section aria-labelledby="first-class-heading">
           <h2 id="first-class-heading">No classes yet</h2>
           <p>Create a class, then add students to build your roster.</p>
           <button type="button" onClick={() => setPanelName("classUpdate")}>Create your first class</button>
         </section>}
-        {panelName === "overview" && <p aria-label="Classroom counts">{classCount} {classCount === 1 ? "class" : "classes"} · {studentCount} {studentCount === 1 ? "student" : "students"}</p>}
-        {panelName === "overview" && data && (
+        <p aria-label="Classroom counts">{classCount} {classCount === 1 ? "class" : "classes"} · {studentCount} {studentCount === 1 ? "student" : "students"}</p>
+        {data && (
           <TeacherOverviewPanel
             setPanelName={setPanelName}
             data={data}
             students={students}
           />
         )}
-        {panelName === "student" && (
+        </>} />
+        <Route path={dashboardPaths.studentEnrollment} element={<StudentEnrollmentForm initialMode={enrollmentMode} onEnrolled={handleUpdated} onViewClasses={() => setPanelName("student")} />} />
+        <Route path={dashboardPaths.student} element={<>
+          <button type="button" onClick={() => setPanelName("classUpdate")}>Edit Class Rosters</button>
           <TeacherStudentPanel setPanelName={setPanelName} data={data} />
-        )}
-        {panelName === "punishment" && (
+        </>} />
+        <Route path={dashboardPaths.punishment} element={
           <GlobalPunishmentPanel roleType={"teacher"} />
-        )}
-        {panelName === "createPunishment" && (
+        } />
+        <Route path={dashboardPaths.createPunishment} element={
           <CreatePunishmentPanel setPanelName={setPanelName} data={data} />
-        )}
-        {panelName === "createOfficeReferral" && (
+        } />
+        <Route path={dashboardPaths.createOfficeReferral} element={
           <CreateOfficeReferralPanel data={data} />
-        )}
-        {panelName === "ftc" && <TeacherFTCPanel />}
-        {panelName === "levelThree" && <LevelThreePanel roleType={"TEACHER"} />}
-        {panelName === "spendPoints" && <SpendPage data={data} />}
-        {panelName === "trackedBehavior" && <TrackedBehaviorPanel setPanelName={setPanelName} data={data} />}
-        {panelName === "classUpdate" && (
+        } />
+        <Route path={dashboardPaths.ftc} element={<TeacherFTCPanel />} />
+        <Route path={dashboardPaths.levelThree} element={<LevelThreePanel roleType={"TEACHER"} />} />
+        <Route path={dashboardPaths.spendPoints} element={<SpendPage data={data} />} />
+        <Route path={dashboardPaths.trackedBehavior} element={<TrackedBehaviorPanel setPanelName={setPanelName} data={data} />} />
+        <Route path={dashboardPaths.classUpdate} element={
           <ClassUpdate setPanelName={setPanelName} teacher={teacher} onUpdated={handleUpdated} />
-        )}
-        {panelName === "assignmentTemplates" && (
+        } />
+        <Route path={dashboardPaths.assignmentTemplates} element={
           <TeacherAssignmentTemplatesPanel />
-        )}
+        } />
+        <Route path="*" element={<Navigate to="/dashboard/teacher" replace />} />
+        </Routes>
       </>
     );
   }
