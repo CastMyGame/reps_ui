@@ -1,4 +1,35 @@
-/* Include labels inside both fieldsets without changing other application forms. */
+.student-enrollment {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 12px 16px;
+  color: #17212b;
+}
+
+.student-enrollment-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+
+.student-enrollment h2 {
+  margin: 0 0 6px;
+}
+
+.student-enrollment .student-enrollment-form {
+  margin-top: 8px;
+}
+
 .student-enrollment-form label {
   color: #17212b;
+}
+
+.student-enrollment .student-enrollment-form input,
+.student-enrollment .student-enrollment-form select {
+  min-height: 40px;
+}
+
+.student-enrollment .class-management-actions {
+  margin-top: 12px;
 }

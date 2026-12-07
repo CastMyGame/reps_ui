@@ -52,7 +52,7 @@ test("a 403 keeps the populated class controls visible and retries name enrichme
     await screen.findByRole("alert");
     expect(screen.getByLabelText("Select Class:")).toHaveValue(classKey(math));
     expect(screen.getByRole("heading", { name: "Math" })).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "Math · period1" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Math · Period 1" })).toBeInTheDocument();
     expect(screen.getByLabelText("Roster names")).toBeEmptyDOMElement();
     fireEvent.click(screen.getByRole("button", { name: "Retry roster" }));
     await waitFor(() => expect(screen.getByLabelText("Roster names")).toHaveTextContent("Synthetic Child"));

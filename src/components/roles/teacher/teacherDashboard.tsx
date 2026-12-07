@@ -51,6 +51,7 @@ const TeacherDashboard = () => {
   const [openNotificationDrawer, setOpenNotificationDrawer] = useState(false);
   const { panelName, setPanelName } = useDashboardPanel("/dashboard/teacher");
   const [enrollmentMode, setEnrollmentMode] = useState<EnrollmentMode>("existing");
+  const [selectedClass, setSelectedClass] = useState<string>();
   const [modalType, setModalType] = useState("");
   const [isDropdownOpen, setIsDropdownOpen] = useState("");
 
@@ -113,6 +114,11 @@ const TeacherDashboard = () => {
   const handleUpdated = (updated: Employee) => {
     setData(current => ({ ...current, teacher: updated }));
     void loadStudents(updated);
+  };
+
+  const returnToClasses = (classSelection?: string) => {
+    if (classSelection) setSelectedClass(classSelection);
+    setPanelName("student");
   };
 
   const toggleNotificationDrawer = (open: boolean) => {
@@ -205,7 +211,12 @@ const TeacherDashboard = () => {
           />
           {classes && <p className="teacher-classroom-counts" aria-label="Classroom counts">{classCount} {classCount === 1 ? "class" : "classes"} · {studentCount} {studentCount === 1 ? "student" : "students"}</p>}
         </>} />
-        <Route path={dashboardPaths.studentEnrollment} element={<StudentEnrollmentForm initialMode={enrollmentMode} onEnrolled={handleUpdated} onViewClasses={() => setPanelName("student")} />} />
+        <Route path={dashboardPaths.studentEnrollment} element={<StudentEnrollmentForm
+          initialMode={enrollmentMode}
+          initialClassKey={selectedClass}
+          onEnrolled={handleUpdated}
+          onViewClasses={returnToClasses}
+        />} />
         <Route path={dashboardPaths.student} element={<>
           <div className="teacher-class-actions" role="group" aria-label="Class management">
             <button type="button" onClick={() => setPanelName("classUpdate")}>Edit Class Rosters</button>
@@ -214,7 +225,7 @@ const TeacherDashboard = () => {
               <button type="button" onClick={() => { setEnrollmentMode("new"); setPanelName("studentEnrollment"); }}>Create and enroll new student</button>
             </>}
           </div>
-          <TeacherStudentPanel setPanelName={setPanelName} data={data} />
+          <TeacherStudentPanel setPanelName={setPanelName} data={data} initialClassKey={selectedClass} onClassSelected={setSelectedClass} />
         </>} />
         <Route path={dashboardPaths.punishment} element={
           <GlobalPunishmentPanel roleType={"teacher"} />
@@ -230,7 +241,8 @@ const TeacherDashboard = () => {
         <Route path={dashboardPaths.spendPoints} element={<SpendPage data={data} />} />
         <Route path={dashboardPaths.trackedBehavior} element={<TrackedBehaviorPanel setPanelName={setPanelName} data={data} />} />
         <Route path={dashboardPaths.classUpdate} element={
-          <ClassUpdate setPanelName={setPanelName} teacher={teacher} onUpdated={handleUpdated} />
+          <ClassUpdate setPanelName={setPanelName} teacher={teacher} initialClassKey={selectedClass}
+            onUpdated={handleUpdated} onViewClasses={returnToClasses} />
         } />
         <Route path={dashboardPaths.assignmentTemplates} element={
           <TeacherAssignmentTemplatesPanel />

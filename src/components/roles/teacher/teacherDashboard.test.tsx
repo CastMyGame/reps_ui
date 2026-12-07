@@ -103,11 +103,21 @@ test("the empty-roster action keeps the existing choice between multiple classes
   expect(screen.getByLabelText("Current route")).toHaveTextContent("/dashboard/teacher/classes");
   fireEvent.click(screen.getByRole("button", { name: "Enroll existing student" }));
   const select = await screen.findByRole("combobox", { name: "Class" });
-  const science = await screen.findByRole("option", { name: "Science · Period period1" });
-  const history = screen.getByRole("option", { name: "History · Period period2" }) as HTMLOptionElement;
+  const science = await screen.findByRole("option", { name: "Science · Period 1" });
+  const history = screen.getByRole("option", { name: "History · Period 2" }) as HTMLOptionElement;
   expect(science).toBeInTheDocument();
   fireEvent.change(select, { target: { value: history.value } });
   expect(select).toHaveValue(history.value);
+  const confirm = jest.spyOn(window, "confirm").mockReturnValue(true);
+  try {
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByLabelText("Current route")).toHaveTextContent("/dashboard/teacher/classes");
+    fireEvent.click(screen.getByRole("button", { name: "Enroll existing student" }));
+    expect(await screen.findByRole("option", { name: "History · Period 2", selected: true })).toBeInTheDocument();
+    expect(axios.put).not.toHaveBeenCalled();
+  } finally {
+    confirm.mockRestore();
+  }
 });
 
 test("first class save and enrollment refresh dashboard counts and names without remounting", async () => {
@@ -121,14 +131,14 @@ test("first class save and enrollment refresh dashboard counts and names without
   fireEvent.click(await screen.findByRole("button", { name: "CREATE CLASS" }));
   fireEvent.change(screen.getByLabelText("Class Name"), { target: { value: "Science" } });
   fireEvent.change(screen.getByLabelText("Class period"), { target: { value: "period1" } });
-  fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+  fireEvent.click(screen.getByRole("button", { name: "Create Class" }));
   expect(await screen.findByText("Class created.")).toBeInTheDocument();
   const input = screen.getByLabelText("Select or Search for a Student");
   fireEvent.change(input, { target: { value: "Synthetic" } });
   fireEvent.keyDown(input, { key: "ArrowDown" });
   fireEvent.click(await screen.findByRole("option", { name: /Synthetic Child/ }));
   fireEvent.click(screen.getByRole("button", { name: "Add Student" }));
-  fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save Roster" }));
   expect(await screen.findByText("Roster saved.")).toBeInTheDocument();
   await waitFor(() => expect(axios.post).toHaveBeenCalledWith(expect.stringContaining("getByEmailList"), [student.studentEmail], expect.anything()));
   fireEvent.click(screen.getByRole("button", { name: "Dashboard" }));
@@ -151,7 +161,7 @@ test("removing the last enrollment clears names and counts and ignores a stale p
   await screen.findByLabelText("Classroom counts");
   fireEvent.click(screen.getByRole("button", { name: "Edit classes" }));
   fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-  fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save Roster" }));
   await screen.findByText("Roster saved.");
   await act(async () => { resolveOld({ data: [student] }); });
   fireEvent.click(screen.getByRole("button", { name: "Dashboard" }));
@@ -290,7 +300,23 @@ test("a direct editor route loads teacher state without rendering Overview or it
   expect(screen.getByRole("navigation")).toBeInTheDocument();
   expect(screen.queryByLabelText("Overview students")).not.toBeInTheDocument();
   expect(screen.queryByText(/We could not load your student names/)).not.toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Submit" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Save Roster" })).toBeEnabled();
+});
+
+test("leaving the roster editor returns to Classes and keeps the edited period for enrollment", async () => {
+  const science = { ...classItem, classRoster: [] };
+  const history = { ...science, className: "History", classPeriod: "period2" };
+  (get as jest.Mock).mockResolvedValue({ teacher: employee([science, history]) });
+  renderDashboard("/dashboard/teacher/classes/edit");
+  const picker = await screen.findByLabelText("Select Class");
+  const historyOption = screen.getByRole("option", { name: "History · Period 2" }) as HTMLOptionElement;
+  fireEvent.change(picker, { target: { value: historyOption.value } });
+  fireEvent.click(screen.getByRole("button", { name: "Back to Classes" }));
+  expect(screen.getByLabelText("Current route")).toHaveTextContent("/dashboard/teacher/classes");
+  fireEvent.click(screen.getByRole("button", { name: "Enroll existing student" }));
+  expect(await screen.findByRole("option", { name: "History · Period 2", selected: true })).toBeInTheDocument();
+  expect(axios.put).not.toHaveBeenCalled();
+  expect(axios.post).not.toHaveBeenCalled();
 });
 
 test("Positive Behavior still collapses and expands while retaining the wallet", () => {

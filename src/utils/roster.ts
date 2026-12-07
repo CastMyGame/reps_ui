@@ -49,3 +49,13 @@ export const CLASS_PERIODS = [
   "lunch",
   ...Array.from({ length: 9 }, (_, i) => `period${i + 1}`),
 ];
+
+export function formatClassPeriod(value?: string | null) {
+  const period = value?.trim() ?? "";
+  const numbered = /^(?:period\s*)?(\d+)$/i.exec(period);
+  if (numbered) return `Period ${numbered[1]}`;
+  if (period === "afterSchool") return "After school";
+  if (period === "exchange") return "Exchange";
+  if (period === "lunch") return "Lunch";
+  return period;
+}

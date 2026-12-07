@@ -295,6 +295,7 @@ test("class reload blocks overlapping saves and preserves student and new-class 
         finish = resolve;
       }),
     );
+  (axios.put as jest.Mock).mockRejectedValueOnce({ response: { status: 409 } });
   render(<StudentEnrollmentForm onViewClasses={jest.fn()} />);
   await fillNew();
   fireEvent.change(screen.getByLabelText("New class name"), {
@@ -303,6 +304,8 @@ test("class reload blocks overlapping saves and preserves student and new-class 
   fireEvent.change(screen.getByLabelText("Class period"), {
     target: { value: "period2" },
   });
+  fireEvent.click(screen.getByRole("button", { name: "Add student to class" }));
+  await screen.findByRole("alert");
   const reload = screen.getByRole("button", {
     name: "Reload classes for retry",
   });
@@ -311,7 +314,8 @@ test("class reload blocks overlapping saves and preserves student and new-class 
   fireEvent.click(reload);
   fireEvent.submit(form);
   expect(get).toHaveBeenCalledTimes(2);
-  expect(axios.post).not.toHaveBeenCalled();
+  expect(axios.post).toHaveBeenCalledTimes(1);
+  expect(axios.put).toHaveBeenCalledTimes(1);
   await act(async () => {
     finish({ ...overview, teacher: { ...teacher, classes: [] } });
   });
@@ -320,6 +324,45 @@ test("class reload blocks overlapping saves and preserves student and new-class 
   expect(screen.getByLabelText("Student email")).toHaveValue(
     student.studentEmail,
   );
+});
+
+test("clean Back to Classes keeps the supplied class and shows no recovery buttons", async () => {
+  const second = { ...classroom, className: "Science", classPeriod: "period2" };
+  (get as jest.Mock).mockResolvedValue({ ...overview, teacher: { ...teacher, classes: [classroom, second] } });
+  const onViewClasses = jest.fn();
+  const confirm = jest.spyOn(window, "confirm");
+  try {
+    render(<StudentEnrollmentForm initialClassKey={classKey(second)} onViewClasses={onViewClasses} />);
+    await screen.findByRole("option", { name: "Science · Period 2", selected: true });
+    expect(screen.queryByRole("button", { name: "Reload classes for retry" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry student list" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Back to Classes" }));
+    expect(confirm).not.toHaveBeenCalled();
+    expect(onViewClasses).toHaveBeenCalledWith(classKey(second));
+    expect(axios.post).not.toHaveBeenCalled();
+    expect(axios.put).not.toHaveBeenCalled();
+  } finally {
+    confirm.mockRestore();
+  }
+});
+
+test.each(["Back to Classes", "Cancel"])("%s protects a draft and leaves without saving on confirmation", async name => {
+  const onViewClasses = jest.fn();
+  const confirm = jest.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+  try {
+    render(<StudentEnrollmentForm onViewClasses={onViewClasses} />);
+    await fillNew();
+    fireEvent.click(screen.getByRole("button", { name }));
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("discard your unsaved changes"));
+    expect(onViewClasses).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Student email")).toHaveValue(student.studentEmail);
+    fireEvent.click(screen.getByRole("button", { name }));
+    expect(onViewClasses).toHaveBeenCalledWith(classKey(classroom));
+    expect(axios.post).not.toHaveBeenCalled();
+    expect(axios.put).not.toHaveBeenCalled();
+  } finally {
+    confirm.mockRestore();
+  }
 });
 
 test("missing overview fails safely with retry rather than falling back to session teacher identity", async () => {

@@ -1,4 +1,4 @@
-import { classKey } from "../../../utils/roster";
+import { classKey, formatClassPeriod } from "../../../utils/roster";
 import { useState, useEffect, useRef, useMemo } from "react";
 import {
   Table,
@@ -33,6 +33,8 @@ import StudentReferralsByWeek from "src/components/globalComponents/dataDisplay/
 interface StudentPanelProps {
   setPanelName: (panel: string) => void;
   data?: TeacherOverviewDto | AdminOverviewDto;
+  initialClassKey?: string;
+  onClassSelected?: (classSelection: string) => void;
 }
 
 interface StudentDisplay {
@@ -47,6 +49,8 @@ interface StudentDisplay {
 const TeacherStudentPanel: React.FC<StudentPanelProps> = ({
   setPanelName,
   data,
+  initialClassKey,
+  onClassSelected,
 }) => {
   const [listOfStudents, setListOfStudents] = useState<StudentDisplay[]>([]);
   const [studentDisplay, setStudentDisplay] = useState(false);
@@ -54,7 +58,7 @@ const TeacherStudentPanel: React.FC<StudentPanelProps> = ({
   const [searchQuery] = useState("");
   const [selectedGrade] = useState("");
   const [spotEmail, setSpotEmail] = useState("");
-  const [selectedClass, setSelectedClass] = useState("");
+  const [selectedClass, setSelectedClass] = useState(initialClassKey ?? "");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [rosterRetry, setRosterRetry] = useState(0);
@@ -1209,13 +1213,16 @@ const TeacherStudentPanel: React.FC<StudentPanelProps> = ({
 
             {!isAdmin && (
               <div>
-                <label htmlFor="class-select" style={{ marginRight: "8px" }}>
+                <label htmlFor="class-select" style={{ marginRight: "8px", color: "#17212b" }}>
                   Select Class:
                 </label>
                 <select
                   id="class-select"
                   value={selectedClass}
-                  onChange={(e) => setSelectedClass(e.target.value)}
+                  onChange={(e) => {
+                    setSelectedClass(e.target.value);
+                    onClassSelected?.(e.target.value);
+                  }}
                   style={{
                     padding: "8px",
                     fontSize: "1rem",
@@ -1226,7 +1233,7 @@ const TeacherStudentPanel: React.FC<StudentPanelProps> = ({
                   <option value="">-- Select a Class --</option>
                   {validClasses.map((classEntry, index) => (
                       <option key={index} value={classKey(classEntry)}>
-                        {classEntry.className} · {classEntry.classPeriod}
+                        {classEntry.className} · {formatClassPeriod(classEntry.classPeriod)}
                       </option>
                     ))}
                 </select>

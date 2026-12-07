@@ -7,7 +7,7 @@ const MobileTeacherAddStudent = () => {
   const navigate = useNavigate();
   const location = useLocation();
   return (
-    <MobileTeacherShell title="Add student" showBack>
+    <MobileTeacherShell title="Add student">
       <StudentEnrollmentForm
         initialMode={
           location.state?.studentMode === "existing" ? "existing" : "new"
