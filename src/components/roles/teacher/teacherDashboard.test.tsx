@@ -3,6 +3,8 @@ import axios from "axios";
 import TeacherDashboard from "./teacherDashboard";
 import { get } from "src/utils/api/api";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import ShoutOuts from "src/components/globalComponents/shoutOuts";
+import { Employee, School } from "src/types/school";
 
 jest.mock("axios");
 jest.mock("src/utils/api/api", () => ({ get: jest.fn(), handleLogout: jest.fn() }));
@@ -14,6 +16,7 @@ jest.mock("src/components/globalComponents/updatedLanding/navigation-loggedIn", 
     <button onClick={() => setPanelName("student")}>Classes</button>
   </nav>,
 }));
+jest.mock("src/components/globalComponents/EmailCapabilityIndicator", () => () => null);
 jest.mock("./teacherOverview", () => ({ __esModule: true, default: ({ students }: any) =>
   <div aria-label="Overview students">{students.map((s: any) => `${s.firstName} ${s.lastName}`).join(", ")}</div> }));
 jest.mock("./teacherStudentPanel", () => ({ __esModule: true, default: ({ data }: any) => <div aria-label="Class rosters">{data.teacher.classes.flatMap((c: any) => c.classRoster).join(", ")}</div> }));
@@ -56,10 +59,16 @@ test("dashboard loading and error resolve through retry to an actionable empty s
     .mockResolvedValue({ teacher: employee() });
   renderDashboard();
   expect(screen.getByRole("status")).toHaveTextContent("Loading your dashboard");
+  expect(screen.queryByRole("button", { name: "CREATE CLASS" })).not.toBeInTheDocument();
   await act(async () => { reject(new Error("offline")); });
   expect(screen.getByRole("alert")).toHaveTextContent("could not load your dashboard");
+  expect(screen.queryByRole("button", { name: "CREATE CLASS" })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Retry dashboard" }));
-  fireEvent.click(await screen.findByRole("button", { name: "Create your first class" }));
+  expect(await screen.findByRole("heading", { name: "Let's get your classroom set up" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Enroll existing student" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Create and enroll new student" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "CREATE CLASS" }));
+  expect(screen.getByLabelText("Current route")).toHaveTextContent("/dashboard/teacher/classes/edit");
   expect(screen.getByLabelText("Class Name")).toBeInTheDocument();
   expect(axios.post).not.toHaveBeenCalled();
 });
@@ -68,7 +77,37 @@ test("malformed overview is an error rather than an empty dashboard", async () =
   (get as jest.Mock).mockResolvedValue({});
   renderDashboard();
   expect(await screen.findByRole("alert")).toHaveTextContent("could not load your dashboard");
-  expect(screen.queryByRole("button", { name: "Create your first class" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "CREATE CLASS" })).not.toBeInTheDocument();
+});
+
+test("an incomplete classroom response does not present a confirmed-empty notice", async () => {
+  (get as jest.Mock).mockResolvedValue({ teacher: { ...employee(), classes: undefined } });
+  renderDashboard();
+  await screen.findByLabelText("Overview students");
+  expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+});
+
+test("Classes with no valid class offers the class editor without enrollment shortcuts", async () => {
+  (get as jest.Mock).mockResolvedValue({ teacher: employee() });
+  renderDashboard("/dashboard/teacher/classes");
+  expect(await screen.findByRole("button", { name: "Edit Class Rosters" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Enroll existing student" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Create and enroll new student" })).not.toBeInTheDocument();
+});
+
+test("the empty-roster action keeps the existing choice between multiple classes", async () => {
+  const empty = { ...classItem, classRoster: [] };
+  (get as jest.Mock).mockResolvedValue({ teacher: employee([empty, { ...empty, className: "History", classPeriod: "period2" }]) });
+  renderDashboard();
+  fireEvent.click(await screen.findByRole("button", { name: "ADD STUDENTS" }));
+  expect(screen.getByLabelText("Current route")).toHaveTextContent("/dashboard/teacher/classes");
+  fireEvent.click(screen.getByRole("button", { name: "Enroll existing student" }));
+  const select = await screen.findByRole("combobox", { name: "Class" });
+  const science = await screen.findByRole("option", { name: "Science · Period period1" });
+  const history = screen.getByRole("option", { name: "History · Period period2" }) as HTMLOptionElement;
+  expect(science).toBeInTheDocument();
+  fireEvent.change(select, { target: { value: history.value } });
+  expect(select).toHaveValue(history.value);
 });
 
 test("first class save and enrollment refresh dashboard counts and names without remounting", async () => {
@@ -79,7 +118,7 @@ test("first class save and enrollment refresh dashboard counts and names without
     return Promise.resolve({ data: current });
   });
   renderDashboard();
-  fireEvent.click(await screen.findByRole("button", { name: "Create your first class" }));
+  fireEvent.click(await screen.findByRole("button", { name: "CREATE CLASS" }));
   fireEvent.change(screen.getByLabelText("Class Name"), { target: { value: "Science" } });
   fireEvent.change(screen.getByLabelText("Class period"), { target: { value: "period1" } });
   fireEvent.click(screen.getByRole("button", { name: "Submit" }));
@@ -94,6 +133,7 @@ test("first class save and enrollment refresh dashboard counts and names without
   await waitFor(() => expect(axios.post).toHaveBeenCalledWith(expect.stringContaining("getByEmailList"), [student.studentEmail], expect.anything()));
   fireEvent.click(screen.getByRole("button", { name: "Dashboard" }));
   expect(await screen.findByLabelText("Classroom counts")).toHaveTextContent("1 class · 1 student");
+  expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
   await waitFor(() => expect(screen.getByLabelText("Overview students")).toHaveTextContent("Synthetic Child"));
   expect(axios.put).toHaveBeenLastCalledWith(expect.any(String), expect.objectContaining({ createOnly: false, expectedRosterRevision: 1 }), expect.anything());
 });
@@ -116,6 +156,8 @@ test("removing the last enrollment clears names and counts and ignores a stale p
   await act(async () => { resolveOld({ data: [student] }); });
   fireEvent.click(screen.getByRole("button", { name: "Dashboard" }));
   expect(await screen.findByLabelText("Classroom counts")).toHaveTextContent("1 class · 0 students");
+  expect(screen.getByRole("heading", { name: "Your classes are ready for students" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "CREATE CLASS" })).not.toBeInTheDocument();
   expect(screen.getByLabelText("Overview students")).toBeEmptyDOMElement();
 });
 
@@ -152,7 +194,7 @@ test("deleting the only class restores the first-class action and clears dashboa
     await screen.findByText("Class deleted.");
     fireEvent.click(screen.getByRole("button", { name: "Dashboard" }));
     expect(await screen.findByLabelText("Classroom counts")).toHaveTextContent("0 classes · 0 students");
-    expect(screen.getByRole("button", { name: "Create your first class" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "CREATE CLASS" })).toBeInTheDocument();
     expect(screen.getByLabelText("Overview students")).toBeEmptyDOMElement();
   } finally { confirm.mockRestore(); }
 });
@@ -165,7 +207,8 @@ test("desktop existing-student entry enrolls without creation and refreshes rost
     return Promise.resolve({ data: current });
   });
   renderDashboard();
-  fireEvent.click(await screen.findByRole("button", { name: "Enroll existing student" }));
+  fireEvent.click(await screen.findByRole("button", { name: "ADD STUDENTS" }));
+  fireEvent.click(screen.getByRole("button", { name: "Enroll existing student" }));
   await waitFor(() => expect(screen.getByLabelText("Existing student")).toBeEnabled());
   fireEvent.change(screen.getByLabelText("Existing student"), { target: { value: student.studentEmail } });
   fireEvent.click(screen.getByRole("button", { name: "Add student to class" }));
@@ -188,7 +231,8 @@ test("desktop new-student entry retries failed enrollment without recreating and
     return Promise.resolve({ data: current });
   });
   renderDashboard();
-  fireEvent.click(await screen.findByRole("button", { name: "Create and enroll new student" }));
+  fireEvent.click(await screen.findByRole("button", { name: "ADD STUDENTS" }));
+  fireEvent.click(screen.getByRole("button", { name: "Create and enroll new student" }));
   fireEvent.change(screen.getByLabelText("First name"), { target: { value: student.firstName } });
   fireEvent.change(screen.getByLabelText("Last name"), { target: { value: student.lastName } });
   fireEvent.change(screen.getByLabelText("Student email"), { target: { value: student.studentEmail } });
@@ -247,4 +291,46 @@ test("a direct editor route loads teacher state without rendering Overview or it
   expect(screen.queryByLabelText("Overview students")).not.toBeInTheDocument();
   expect(screen.queryByText(/We could not load your student names/)).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Submit" })).toBeEnabled();
+});
+
+test("Positive Behavior still collapses and expands while retaining the wallet", () => {
+  render(<ShoutOuts data={{ teacher: { currency: 12 } as Employee, school: { currency: "Practice Points" } as School }} />);
+  expect(screen.getByRole("table")).toBeInTheDocument();
+  fireEvent.click(screen.getByText("-", { exact: true }));
+  expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  expect(screen.getByText("Positive Behavior | Wallet: 12 Practice Points")).toBeInTheDocument();
+  fireEvent.click(screen.getByText("+", { exact: true }));
+  expect(screen.getByRole("table")).toBeInTheDocument();
+});
+
+test("teacher navigation retains account destinations, route actions and class context", () => {
+  const { NavigationLoggedIn } = jest.requireActual("src/components/globalComponents/updatedLanding/navigation-loggedIn");
+  const setPanelName = jest.fn();
+  const setModalType = jest.fn();
+  const toggleNotificationDrawer = jest.fn();
+  sessionStorage.setItem("role", "TEACHER");
+  try {
+    render(<NavigationLoggedIn teacherPanel="classUpdate" whichDropdownOpen="student"
+      setPanelName={setPanelName} setModalType={setModalType} toggleNotificationDrawer={toggleNotificationDrawer}
+      setDropdown={jest.fn()} setLogin={jest.fn()} />);
+    expect(screen.getByRole("navigation")).toHaveClass("teacher-navigation");
+    expect(screen.getByRole("link", { name: /gmail settings/i })).toHaveAttribute("href", "/account/gmail");
+    expect(screen.getByRole("link", { name: /student access/i })).toHaveAttribute("href", "/account/student-access");
+    expect(screen.getByRole("link", { name: /email status/i })).toHaveAttribute("href", "/account/notifications");
+    expect(screen.getByRole("button", { name: "Classes", exact: true }).closest("li")).toHaveAttribute("aria-current", "location");
+    fireEvent.keyDown(screen.getByRole("button", { name: "Edit Class Rosters" }), { key: "Enter" });
+    expect(setPanelName).toHaveBeenLastCalledWith("classUpdate");
+    fireEvent.click(screen.getByRole("button", { name: "Overview" }));
+    expect(setPanelName).toHaveBeenLastCalledWith("overview");
+    fireEvent.click(screen.getByRole("button", { name: "Assignment Templates" }));
+    expect(setPanelName).toHaveBeenLastCalledWith("assignmentTemplates");
+    fireEvent.click(screen.getByRole("button", { name: "My Tasks" }));
+    expect(setPanelName).toHaveBeenLastCalledWith("levelThree");
+    fireEvent.click(screen.getByRole("button", { name: "Contact Us" }));
+    expect(setModalType).toHaveBeenCalledWith("contact");
+    fireEvent.click(screen.getByRole("button", { name: "Detention/ISS List" }));
+    expect(toggleNotificationDrawer).toHaveBeenCalledWith(true);
+  } finally {
+    sessionStorage.removeItem("role");
+  }
 });

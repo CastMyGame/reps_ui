@@ -27,13 +27,19 @@ import TrackedBehaviorPanel from "src/components/globalComponents/trackedBehavio
 import StudentEnrollmentForm, { EnrollmentMode } from "src/components/globalComponents/components/generic-components/StudentEnrollmentForm";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { dashboardPaths, useDashboardPanel } from "src/utils/dashboardRoutes";
+import "./teacherDashboard.css";
 
 const TeacherDashboard = () => {
   const [loggedIn, setLoggedIn] = useState(true);
   const [data, setData] = useState<TeacherOverviewDto>({});
   const teacher = data.teacher;
-  const classCount = teacher?.classes?.length ?? 0;
-  const studentCount = new Set(teacher?.classes?.flatMap(c => c.classRoster ?? []) ?? []).size;
+  const savedClasses = teacher?.classes;
+  const classes = Array.isArray(savedClasses) ? savedClasses : undefined;
+  const classCount = classes?.length ?? 0;
+  const studentCount = new Set(classes?.flatMap(c => c.classRoster ?? []) ?? []).size;
+  const canEnroll = classes?.some(c => c.className?.trim() && c.classPeriod?.trim()) ?? false;
+  const needsFirstClass = classes?.length === 0;
+  const needsStudents = canEnroll && classes?.every(c => Array.isArray(c.classRoster) && c.classRoster.length === 0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [students, setStudents] = useState<Student[]>([]);
@@ -144,6 +150,7 @@ const TeacherDashboard = () => {
             setDropdown={setIsDropdownOpen}
             whichDropdownOpen={isDropdownOpen}
             setLogin={handleLogout}
+            teacherPanel={panelName}
           />
         </div>
 
@@ -178,30 +185,35 @@ const TeacherDashboard = () => {
 
   function renderPanels() {
     return (
-      <>
-        {["overview", "student"].includes(panelName) && <section aria-label="Student enrollment">
-          <button type="button" onClick={() => { setEnrollmentMode("existing"); setPanelName("studentEnrollment"); }}>Enroll existing student</button>
-          <button type="button" onClick={() => { setEnrollmentMode("new"); setPanelName("studentEnrollment"); }}>Create and enroll new student</button>
-        </section>}
-        <Routes>
+      <Routes>
         <Route index element={<>
-        {!teacher?.classes?.length && <section aria-labelledby="first-class-heading">
-          <h2 id="first-class-heading">No classes yet</h2>
-          <p>Create a class, then add students to build your roster.</p>
-          <button type="button" onClick={() => setPanelName("classUpdate")}>Create your first class</button>
-        </section>}
-        <p aria-label="Classroom counts">{classCount} {classCount === 1 ? "class" : "classes"} · {studentCount} {studentCount === 1 ? "student" : "students"}</p>
-        {data && (
+          {(needsFirstClass || needsStudents) && (
+            <aside className="teacher-setup-notice" aria-labelledby="teacher-setup-heading">
+              <div>
+                <h2 id="teacher-setup-heading">{needsFirstClass ? "Let's get your classroom set up" : "Your classes are ready for students"}</h2>
+                <p>{needsFirstClass ? "Create your first class to begin adding students." : "Enroll an existing student or create and enroll a new one."}</p>
+              </div>
+              <button className="teacher-setup-action" type="button" onClick={() => setPanelName(needsFirstClass ? "classUpdate" : "student")}>
+                {needsFirstClass ? "CREATE CLASS" : "ADD STUDENTS"}
+              </button>
+            </aside>
+          )}
           <TeacherOverviewPanel
             setPanelName={setPanelName}
             data={data}
             students={students}
           />
-        )}
+          {classes && <p className="teacher-classroom-counts" aria-label="Classroom counts">{classCount} {classCount === 1 ? "class" : "classes"} · {studentCount} {studentCount === 1 ? "student" : "students"}</p>}
         </>} />
         <Route path={dashboardPaths.studentEnrollment} element={<StudentEnrollmentForm initialMode={enrollmentMode} onEnrolled={handleUpdated} onViewClasses={() => setPanelName("student")} />} />
         <Route path={dashboardPaths.student} element={<>
-          <button type="button" onClick={() => setPanelName("classUpdate")}>Edit Class Rosters</button>
+          <div className="teacher-class-actions" role="group" aria-label="Class management">
+            <button type="button" onClick={() => setPanelName("classUpdate")}>Edit Class Rosters</button>
+            {canEnroll && <>
+              <button type="button" onClick={() => { setEnrollmentMode("existing"); setPanelName("studentEnrollment"); }}>Enroll existing student</button>
+              <button type="button" onClick={() => { setEnrollmentMode("new"); setPanelName("studentEnrollment"); }}>Create and enroll new student</button>
+            </>}
+          </div>
           <TeacherStudentPanel setPanelName={setPanelName} data={data} />
         </>} />
         <Route path={dashboardPaths.punishment} element={
@@ -224,8 +236,7 @@ const TeacherDashboard = () => {
           <TeacherAssignmentTemplatesPanel />
         } />
         <Route path="*" element={<Navigate to="/dashboard/teacher" replace />} />
-        </Routes>
-      </>
+      </Routes>
     );
   }
 };
