@@ -10,6 +10,7 @@ interface NavigationLoggedInProps {
   setDropdown: React.Dispatch<React.SetStateAction<string>>;
   whichDropdownOpen: string;
   setLogin: () => void;
+  teacherPanel?: string;
 }
 
 export const NavigationLoggedIn: React.FC<NavigationLoggedInProps> = (
@@ -18,6 +19,7 @@ export const NavigationLoggedIn: React.FC<NavigationLoggedInProps> = (
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
   const { setDropdown } = props; // Destructure only what's needed
+  const { teacherPanel } = props;
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -42,7 +44,7 @@ export const NavigationLoggedIn: React.FC<NavigationLoggedInProps> = (
   };
 
   return (
-    <nav id="menu" className="navbar navbar-default navbar-fixed-top">
+    <nav id="menu" className={`navbar navbar-default navbar-fixed-top${teacherPanel !== undefined ? " teacher-navigation" : ""}`}>
       <div
         className="container"
         style={{
@@ -80,7 +82,7 @@ export const NavigationLoggedIn: React.FC<NavigationLoggedInProps> = (
             <li><a className="page-scroll" href="/account/gmail">Gmail settings</a></li>
             {["ADMIN", "TEACHER"].includes(sessionStorage.getItem("role") || "") && <li><a href="/account/student-access">Student access</a></li>}
             <li><a className="page-scroll" href="/account/notifications">Email status</a></li>
-            <li>
+            <li aria-current={teacherPanel === "overview" ? "page" : undefined}>
               <AccessibleDiv
                 onClick={() => dropdownHandler("overview")}
                 className="page-scroll"
@@ -88,7 +90,7 @@ export const NavigationLoggedIn: React.FC<NavigationLoggedInProps> = (
                 Overview
               </AccessibleDiv>
             </li>
-            <li>
+            <li aria-current={["punishment", "createPunishment", "createOfficeReferral", "trackedBehavior"].some(panel => panel === teacherPanel) ? "location" : undefined}>
               <AccessibleDiv
                 onClick={() =>
                   props.setDropdown((prev) =>
@@ -132,7 +134,7 @@ export const NavigationLoggedIn: React.FC<NavigationLoggedInProps> = (
                 </AccessibleDiv>
               </div>
             </li>
-            <li>
+            <li aria-current={teacherPanel === "assignmentTemplates" ? "page" : undefined}>
               <AccessibleDiv
                 className="page-scroll"
                 onClick={() => dropdownHandler("assignmentTemplates")}
@@ -140,7 +142,7 @@ export const NavigationLoggedIn: React.FC<NavigationLoggedInProps> = (
                 Assignment Templates
               </AccessibleDiv>
             </li>
-            <li>
+            <li aria-current={["student", "classUpdate", "studentEnrollment"].some(panel => panel === teacherPanel) ? "location" : undefined}>
               <AccessibleDiv
                 className="page-scroll"
                 onClick={() =>
@@ -191,7 +193,7 @@ export const NavigationLoggedIn: React.FC<NavigationLoggedInProps> = (
                 </AccessibleDiv>
               </div>
             </li>
-            <li>
+            <li aria-current={teacherPanel === "levelThree" ? "page" : undefined}>
               <AccessibleDiv
                 className="page-scroll"
                 onClick={() => props.setPanelName("levelThree")}

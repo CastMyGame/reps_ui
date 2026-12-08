@@ -1,5 +1,60 @@
-/* Native roster controls only; retain MUI picker and global theme behavior. */
+.class-roster-editor {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.class-roster-editor__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+
+.class-roster-editor__add {
+  justify-self: start;
+}
+
 .class-roster-editor .class-roster-editor__label,
 .class-roster-editor .class-roster-editor__control {
   color: #17212b;
+}
+
+.class-management-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.class-management-primary,
+.class-management-secondary,
+.class-management-danger {
+  padding: 8px 14px;
+  border: 1px solid;
+  border-radius: 6px;
+  font-weight: 700;
+}
+
+.class-management-primary {
+  background: #25444c;
+  border-color: #25444c;
+  color: #fff;
+}
+
+.class-management-secondary {
+  background: #fff;
+  border-color: #6b8185;
+  color: #25444c;
+}
+
+.class-management-danger {
+  background: #fff;
+  border-color: #a42626;
+  color: #a42626;
+}
+
+.class-management-actions button:disabled {
+  opacity: 0.6;
 }

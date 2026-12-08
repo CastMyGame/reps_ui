@@ -49,11 +49,11 @@ function associated(
 test("populated class labels and selected names remain associated while switching periods", async () => {
   render(<ClassUpdate teacher={teacher()} setPanelName={jest.fn()} />);
   await screen.findByText(/Synthetic/);
-  const select = associated("Class") as HTMLSelectElement;
-  expect(select.closest("section")).toHaveClass("class-roster-editor");
-  expect(select.selectedOptions[0].textContent).toBe("Science · period1");
+  const select = associated("Select Class") as HTMLSelectElement;
+  expect(select.closest(".class-roster-editor")).toBeInTheDocument();
+  expect(select.selectedOptions[0].textContent).toBe("Science · Period 1");
   await userEvent.selectOptions(select, classKey(second));
-  expect(select.selectedOptions[0].textContent).toBe("Science · period2");
+  expect(select.selectedOptions[0].textContent).toBe("Science · Period 2");
   expect(
     screen.queryByRole("button", { name: "Remove" }),
   ).not.toBeInTheDocument();
@@ -66,8 +66,8 @@ test("populated class labels and selected names remain associated while switchin
 test("empty class name and period labels keep stable IDs through native selections and rerender", async () => {
   const value = { ...teacher(), classes: [] };
   const view = render(<ClassUpdate teacher={value} setPanelName={jest.fn()} />);
-  await waitFor(() => expect(associated("Class")).toHaveValue("new"));
-  const ids = ["Class", "Class Name", "Class period"].map(
+  await waitFor(() => expect(associated("Select Class")).toHaveValue("new"));
+  const ids = ["Select Class", "Class Name", "Class period"].map(
     (name) => associated(name).id,
   );
   expect(
@@ -81,10 +81,10 @@ test("empty class name and period labels keep stable IDs through native selectio
   expect(
     (associated("Class period") as HTMLSelectElement).selectedOptions[0]
       .textContent,
-  ).toBe("period2");
+  ).toBe("Period 2");
   view.rerender(<ClassUpdate teacher={value} setPanelName={jest.fn()} />);
   expect(
-    ["Class", "Class Name", "Class period"].map((name) => associated(name).id),
+    ["Select Class", "Class Name", "Class period"].map((name) => associated(name).id),
   ).toEqual(ids);
 });
 
@@ -96,7 +96,7 @@ test("keyboard tab order and input editing retain the existing native control be
     />,
   );
   await screen.findByLabelText("Class Name");
-  associated("Class").focus();
+  associated("Select Class").focus();
   await userEvent.tab();
   expect(associated("Class Name")).toHaveFocus();
   await userEvent.type(associated("Class Name"), "Keyboard class");
@@ -123,14 +123,14 @@ test("disabled save and failed validation retain labels, selected values and edi
   await screen.findByLabelText("Class Name");
   await userEvent.type(associated("Class Name"), "   ");
   await userEvent.selectOptions(associated("Class period"), "period2");
-  await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+  await userEvent.click(screen.getByRole("button", { name: "Create Class" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Class name and period are required",
   );
   await userEvent.clear(associated("Class Name"));
   await userEvent.type(associated("Class Name"), "Draft class");
-  await userEvent.click(screen.getByRole("button", { name: "Submit" }));
-  for (const name of ["Class", "Class Name", "Class period"])
+  await userEvent.click(screen.getByRole("button", { name: "Create Class" }));
+  for (const name of ["Select Class", "Class Name", "Class period"])
     expect(associated(name)).toBeDisabled();
   expect(associated("Class period")).toHaveValue("period2");
   await act(async () => {
@@ -145,7 +145,7 @@ test("disabled save and failed validation retain labels, selected values and edi
     });
   });
   expect(screen.getByRole("status")).toHaveTextContent("Class created");
-  expect(associated("Class")).toBeEnabled();
+  expect(associated("Select Class")).toBeEnabled();
 });
 
 test("adding a student and saving the selected period preserves the roster API payload", async () => {
@@ -161,14 +161,14 @@ test("adding a student and saving the selected period preserves the roster API p
   );
   render(<ClassUpdate teacher={value} setPanelName={jest.fn()} />);
   await screen.findByText(/Synthetic/);
-  await userEvent.selectOptions(associated("Class"), classKey(second));
+  await userEvent.selectOptions(associated("Select Class"), classKey(second));
   const search = screen.getByLabelText("Select or Search for a Student");
   await userEvent.type(search, "Synthetic");
   await userEvent.click(
     await screen.findByRole("option", { name: /Synthetic Child/ }),
   );
   await userEvent.click(screen.getByRole("button", { name: "Add Student" }));
-  await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+  await userEvent.click(screen.getByRole("button", { name: "Save Roster" }));
   await screen.findByText("Roster saved.");
   expect(axios.put).toHaveBeenCalledWith(
     expect.any(String),
@@ -198,7 +198,7 @@ test("multiple class editors do not reuse native control IDs", async () => {
   const ids = Array.from(
     container.querySelectorAll(".class-roster-editor"),
   ).flatMap((editor) =>
-    ["Class", "Class Name", "Class period"].map(
+    ["Select Class", "Class Name", "Class period"].map(
       (name) => associated(name, within(editor as HTMLElement)).id,
     ),
   );

@@ -14,17 +14,20 @@ import { TeacherOverviewDto } from "src/types/responses";
 import {
   classKey,
   CLASS_PERIODS,
+  formatClassPeriod,
   requireSavedRoster,
   requireSavedStudent,
   rosterError,
 } from "src/utils/roster";
 import "./StudentEnrollmentForm.css";
+import "./classUpdate.css";
 
 export type EnrollmentMode = "new" | "existing";
 interface Props {
   initialMode?: EnrollmentMode;
+  initialClassKey?: string;
   onEnrolled?: (teacher: Employee) => void;
-  onViewClasses: () => void;
+  onViewClasses: (selectedClass?: string) => void;
 }
 const normalized = (email: string) => email.trim().toLowerCase();
 const headers = () => ({
@@ -34,6 +37,7 @@ const headers = () => ({
 // Shared form only: desktop and mobile retain their existing navigation and shells.
 const StudentEnrollmentForm = ({
   initialMode = "new",
+  initialClassKey,
   onEnrolled,
   onViewClasses,
 }: Props) => {
@@ -65,10 +69,12 @@ const StudentEnrollmentForm = ({
   const [directoryError, setDirectoryError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [enrollmentUnconfirmed, setEnrollmentUnconfirmed] = useState(false);
   const [notice, setNotice] = useState("");
   const [success, setSuccess] = useState<{
     student: string;
     classroom: string;
+    classKey: string;
   } | null>(null);
 
   const loadClasses = useCallback(
@@ -91,7 +97,9 @@ const StudentEnrollmentForm = ({
         const classes = data.teacher.classes ?? [];
         setClassChoice((previous) => {
           if (initial && !previous)
-            return classes[0] ? classKey(classes[0]) : "NEW";
+            return initialClassKey && classes.some(c => classKey(c) === initialClassKey)
+              ? initialClassKey
+              : classes[0] ? classKey(classes[0]) : "NEW";
           if (previous === "NEW") {
             const matches =
               newClass?.className.trim() && newClass.classPeriod.trim()
@@ -104,13 +112,13 @@ const StudentEnrollmentForm = ({
         if (!initial) {
           setError("");
           setNotice(
-            "Classes refreshed. Your student details are preserved; review the class and retry enrollment.",
+            "Classes reloaded. Check your selection and try enrolling again.",
           );
         }
       } catch {
         if (request === classesRequest.current)
           setClassError(
-            "We could not load your classes. Reload classes before submitting; your entries are preserved.",
+            "We could not load your classes. Reload them to continue.",
           );
       } finally {
         if (request === classesRequest.current) {
@@ -119,7 +127,7 @@ const StudentEnrollmentForm = ({
         }
       }
     },
-    [],
+    [initialClassKey],
   );
 
   const loadDirectory = useCallback(async (initial = false) => {
@@ -139,7 +147,7 @@ const StudentEnrollmentForm = ({
     } catch {
       if (request === directoryRequest.current)
         setDirectoryError(
-          "We could not load the student list. Retry the list to choose an existing student. Your entries are preserved.",
+          "We could not load the student list. Try loading it again.",
         );
     } finally {
       if (request === directoryRequest.current) {
@@ -165,6 +173,30 @@ const StudentEnrollmentForm = ({
     (s) => s.studentEmail === existingEmail,
   );
   const isNewClass = classChoice === "NEW";
+  const defaultChoice = initialClassKey && classes.some(c => classKey(c) === initialClassKey)
+    ? initialClassKey
+    : classes[0] ? classKey(classes[0]) : "NEW";
+  const hasDraft = !!(createdStudent || existingEmail || className || classPeriod || Object.values(form).some(Boolean)
+    || mode !== initialMode || (classChoice && classChoice !== defaultChoice));
+
+  useEffect(() => {
+    if ((!hasDraft || success) && !submitting) return;
+    const warnBeforeLeaving = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnBeforeLeaving);
+    return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
+  }, [hasDraft, success, submitting]);
+
+  const leaveForm = () => {
+    if (inFlight.current) return;
+    const prompt = createdStudent
+      ? "The student record was saved. Leave without finishing enrollment?"
+      : "Leave this form and discard your unsaved changes?";
+    if (hasDraft && !window.confirm(prompt)) return;
+    onViewClasses(classes.some(c => classKey(c) === classChoice) ? classChoice : undefined);
+  };
   const updateField = (field: keyof typeof form, value: string) =>
     setForm((current) => ({ ...current, [field]: value }));
 
@@ -283,14 +315,16 @@ const StudentEnrollmentForm = ({
       setSuccess({
         student:
           `${person?.firstName ?? form.firstName} ${person?.lastName ?? form.lastName}`.trim(),
-        classroom: `${identity.className} · ${identity.classPeriod}`,
+        classroom: `${identity.className} · ${formatClassPeriod(identity.classPeriod)}`,
+        classKey: classKey(identity),
       });
     } catch (requestError) {
+      setEnrollmentUnconfirmed(ready);
       setError(
         `${
           ready
-            ? "Student record is available, but enrollment was not confirmed. No student record was deleted. Reload classes and retry enrollment. "
-            : "Student creation was not confirmed. Check the student list before retrying the same details. "
+            ? "The student record is available, but enrollment was not confirmed. Reload classes and retry. "
+            : "Student creation was not confirmed. Check the student list before trying again. "
         }${rosterError(requestError)}`,
       );
     } finally {
@@ -301,35 +335,32 @@ const StudentEnrollmentForm = ({
 
   if (success)
     return (
-      <section className="mobile-success-state">
+      <div className="student-enrollment student-enrollment-success">
         <h2>All set</h2>
         <p>
           {success.student} is enrolled in {success.classroom}.
         </p>
         <button
           type="button"
-          className="mobile-primary-button"
-          onClick={onViewClasses}
+          className="class-management-primary"
+          onClick={() => onViewClasses(success.classKey)}
         >
           View my classes
         </button>
-      </section>
+      </div>
     );
 
   return (
-    <section
-      className="mobile-teacher-content"
-      style={{ maxWidth: 640, padding: 20 }}
-    >
-      <h2>Add a student</h2>
-      <p>
-        Create and enroll a new student, or enroll an existing school student.
-        Success is shown only after enrollment is confirmed.
-      </p>
+    <div className="student-enrollment">
+      <div className="student-enrollment-heading">
+        <h2>Add a student</h2>
+        <button type="button" disabled={submitting} onClick={leaveForm}>Back to Classes</button>
+      </div>
+      <p>Choose a student and a class. Fields marked * are required.</p>
       {classLoading && <p role="status">Loading classes…</p>}
       {classError && <p role="alert">{classError}</p>}
-      {directoryLoading && <p role="status">Loading student list…</p>}
-      {directoryError && <p role="alert">{directoryError}</p>}
+      {mode === "existing" && directoryLoading && <p role="status">Loading student list…</p>}
+      {mode === "existing" && directoryError && <p role="alert">{directoryError}</p>}
       {mode === "existing" &&
         !directoryLoading &&
         !directoryError &&
@@ -345,10 +376,11 @@ const StudentEnrollmentForm = ({
           style={{ border: 0, padding: 0, minWidth: 0 }}
         >
           <label htmlFor={inputId("student-option")}>
-            Student option
+            Student option<span aria-hidden="true"> *</span>
             <select
               id={inputId("student-option")}
               aria-label="Student option"
+              required
               value={mode}
               disabled={!!createdStudent}
               onChange={(e) => {
@@ -362,7 +394,7 @@ const StudentEnrollmentForm = ({
           </label>
           {mode === "existing" ? (
             <label htmlFor={inputId("existing-student")}>
-              Existing student
+              Existing student<span aria-hidden="true"> *</span>
               <select
                 id={inputId("existing-student")}
                 aria-label="Existing student"
@@ -385,7 +417,7 @@ const StudentEnrollmentForm = ({
               style={{ border: 0, padding: 0, minWidth: 0 }}
             >
               <label htmlFor={inputId("first-name")}>
-                First name
+                First name<span aria-hidden="true"> *</span>
                 <input
                   id={inputId("first-name")}
                   aria-label="First name"
@@ -395,7 +427,7 @@ const StudentEnrollmentForm = ({
                 />
               </label>
               <label htmlFor={inputId("last-name")}>
-                Last name
+                Last name<span aria-hidden="true"> *</span>
                 <input
                   id={inputId("last-name")}
                   aria-label="Last name"
@@ -405,7 +437,7 @@ const StudentEnrollmentForm = ({
                 />
               </label>
               <label htmlFor={inputId("student-email")}>
-                Student email
+                Student email<span aria-hidden="true"> *</span>
                 <input
                   id={inputId("student-email")}
                   aria-label="Student email"
@@ -416,7 +448,7 @@ const StudentEnrollmentForm = ({
                 />
               </label>
               <label htmlFor={inputId("grade")}>
-                Grade
+                Grade<span aria-hidden="true"> *</span>
                 <select
                   id={inputId("grade")}
                   aria-label="Grade"
@@ -435,7 +467,7 @@ const StudentEnrollmentForm = ({
             </fieldset>
           )}
           <label htmlFor={inputId("class")}>
-            Class
+            Class<span aria-hidden="true"> *</span>
             <select
               id={inputId("class")}
               aria-label="Class"
@@ -447,7 +479,7 @@ const StudentEnrollmentForm = ({
               <option value="">Choose a class</option>
               {classes.map((item) => (
                 <option key={classKey(item)} value={classKey(item)}>
-                  {item.className} · Period {item.classPeriod}
+                  {item.className} · {formatClassPeriod(item.classPeriod)}
                 </option>
               ))}
               <option value="NEW">Create a new class</option>
@@ -456,7 +488,7 @@ const StudentEnrollmentForm = ({
           {isNewClass && (
             <>
               <label htmlFor={inputId("new-class-name")}>
-                New class name
+                New class name<span aria-hidden="true"> *</span>
                 <input
                   id={inputId("new-class-name")}
                   aria-label="New class name"
@@ -468,7 +500,7 @@ const StudentEnrollmentForm = ({
                 />
               </label>
               <label htmlFor={inputId("class-period")}>
-                Class period
+                Class period<span aria-hidden="true"> *</span>
                 <select
                   id={inputId("class-period")}
                   aria-label="Class period"
@@ -480,7 +512,7 @@ const StudentEnrollmentForm = ({
                   <option value="">Choose a period</option>
                   {CLASS_PERIODS.map((p) => (
                     <option key={p} value={p}>
-                      {p}
+                      {formatClassPeriod(p)}
                     </option>
                   ))}
                 </select>
@@ -489,50 +521,45 @@ const StudentEnrollmentForm = ({
           )}
           {createdStudent && (
             <p role="status">
-              Student record saved: {createdStudent.studentEmail}. Retry
-              enrollment only; this student will not be created again.
+              Student record saved: {createdStudent.studentEmail}. You can retry enrollment.
             </p>
           )}
-          <button
-            type="button"
-            disabled={submitting || classLoading}
-            onClick={() => void loadClasses(false, { className, classPeriod })}
-          >
-            Reload classes for retry
-          </button>
-          <button
-            type="button"
-            disabled={submitting || directoryLoading}
-            onClick={() => void loadDirectory()}
-          >
-            Retry student list
-          </button>
           {notice && <p role="status">{notice}</p>}
           {error && (
             <p role="alert" className="mobile-error">
               {error}
             </p>
           )}
-          <button
-            className="mobile-primary-button"
-            type="submit"
-            disabled={
-              submitting ||
-              classLoading ||
-              !!classError ||
-              !overview.teacher?.email ||
-              (mode === "existing" && (directoryLoading || !!directoryError))
-            }
-          >
-            {submitting
-              ? "Saving…"
-              : createdStudent
-                ? "Retry enrollment"
-                : "Add student to class"}
-          </button>
+          <div className="class-management-actions">
+            <button
+              className="class-management-primary"
+              type="submit"
+              disabled={
+                submitting ||
+                classLoading ||
+                !!classError ||
+                !overview.teacher?.email ||
+                (mode === "existing" && (directoryLoading || !!directoryError))
+              }
+            >
+              {submitting ? "Saving…" : createdStudent ? "Retry enrollment" : "Add student to class"}
+            </button>
+            <button type="button" className="class-management-secondary" onClick={leaveForm}>Cancel</button>
+            {(classError || enrollmentUnconfirmed) && (
+              <button type="button" disabled={submitting || classLoading}
+                onClick={() => void loadClasses(false, { className, classPeriod })}>
+                Reload classes for retry
+              </button>
+            )}
+            {mode === "existing" && directoryError && (
+              <button type="button" disabled={submitting || directoryLoading} onClick={() => void loadDirectory()}>
+                Retry student list
+              </button>
+            )}
+          </div>
         </fieldset>
       </form>
-    </section>
+    </div>
   );
 };
 export default StudentEnrollmentForm;

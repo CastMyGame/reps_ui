@@ -10,6 +10,7 @@ import { TeacherOverviewDto } from "../../../types/responses";
 import MobileTeacherShell from "./MobileTeacherShell";
 import "../mobile.css";
 import { useLocation, useNavigate } from "react-router-dom";
+import { formatClassPeriod } from "../../../utils/roster";
 
 const MobileTeacherClasses = () => {
   const location = useLocation();
@@ -87,7 +88,7 @@ const MobileTeacherClasses = () => {
         </section>
         {rosterLoading && <p role="status">Refreshing student names…</p>}
         {rosterError && <div className="mobile-error" role="alert">{rosterError} <button type="button" onClick={() => overview.teacher && void loadStudents(overview.teacher)}>Retry student names</button></div>}
-        {classes.length === 0 ? <div className="mobile-class-empty"><GroupsRoundedIcon /><strong>No classes yet</strong><span>Create a class, then add students to build your roster.</span><button type="button" onClick={() => setShowEditor(true)}>Create your first class</button></div> : <div className="mobile-class-list">{classes.map((classItem) => <article className="mobile-class-card" key={`${classItem.className}-${classItem.classPeriod}`}><div className="mobile-class-card-heading"><div><strong>{classItem.className}</strong><span>Period {classItem.classPeriod}</span></div><small>{classItem.classRoster?.length ?? 0} students</small></div><div className="mobile-class-roster">{(classItem.classRoster ?? []).map((email) => { const student = studentByEmail.get(email); return <span key={email}>{student ? `${student.firstName} ${student.lastName}` : email}</span>; })}</div></article>)}</div>}
+        {classes.length === 0 ? <div className="mobile-class-empty"><GroupsRoundedIcon /><strong>No classes yet</strong><span>Create a class, then add students to build your roster.</span><button type="button" onClick={() => setShowEditor(true)}>Create your first class</button></div> : <div className="mobile-class-list">{classes.map((classItem) => <article className="mobile-class-card" key={`${classItem.className}-${classItem.classPeriod}`}><div className="mobile-class-card-heading"><div><strong>{classItem.className}</strong><span>{formatClassPeriod(classItem.classPeriod)}</span></div><small>{classItem.classRoster?.length ?? 0} students</small></div><div className="mobile-class-roster">{(classItem.classRoster ?? []).map((email) => { const student = studentByEmail.get(email); return <span key={email}>{student ? `${student.firstName} ${student.lastName}` : email}</span>; })}</div></article>)}</div>}
       </>}
     </section>
     {!loading && !error && overview.teacher && (classes.length > 0 || showEditor) && <ClassUpdate teacher={overview.teacher} setPanelName={() => {}} onUpdated={handleUpdated} />}

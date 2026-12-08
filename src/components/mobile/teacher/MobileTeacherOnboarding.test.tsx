@@ -49,7 +49,7 @@ test("mobile classroom counts refresh when returning home after a class save", a
   fireEvent.click(await screen.findByRole("button", { name: "Create your first class" }));
   fireEvent.change(await screen.findByLabelText("Class Name"), { target: { value: "Math" } });
   fireEvent.change(screen.getByLabelText("Class period"), { target: { value: "period1" } });
-  fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+  fireEvent.click(screen.getByRole("button", { name: "Create Class" }));
   await screen.findByText("Class created.");
   fireEvent.click(screen.getByRole("button", { name: "Back home" }));
   const summary = await screen.findByRole("region", { name: "Your classroom" });
@@ -62,7 +62,7 @@ test("mobile class load error has retry and empty state opens the class form", a
   (get as jest.Mock).mockRejectedValueOnce(new Error("offline")).mockResolvedValue({ teacher: teacher() });
   render(<MemoryRouter><MobileTeacherClasses /></MemoryRouter>);
   expect(await screen.findByRole("alert")).toHaveTextContent("could not load your classes");
-  expect(screen.queryByRole("button", { name: "Submit" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Create Class" })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Retry classes" }));
   fireEvent.click(await screen.findByRole("button", { name: "Create your first class" }));
   expect(screen.getByLabelText("Class Name")).toBeInTheDocument();
@@ -80,13 +80,13 @@ test("saving enrollment refreshes mobile roster names and counts; removal clears
   fireEvent.keyDown(input, { key: "ArrowDown" });
   fireEvent.click(await screen.findByRole("option", { name: /Synthetic Child/ }));
   fireEvent.click(screen.getByRole("button", { name: "Add Student" }));
-  fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save Roster" }));
   await screen.findByText("Roster saved.");
   expect(await screen.findByText("Synthetic Child", { selector: ".mobile-class-roster span" })).toBeInTheDocument();
   expect(screen.getByText("1 students")).toBeInTheDocument();
   expect(axios.post).toHaveBeenCalledWith(expect.stringContaining("getByEmailList"), [student.studentEmail], expect.anything());
   fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-  fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save Roster" }));
   await waitFor(() => expect(screen.getByText("0 students")).toBeInTheDocument());
   expect(screen.queryByText("Synthetic Child", { selector: ".mobile-class-roster span" })).not.toBeInTheDocument();
   expect(axios.post).toHaveBeenCalledTimes(1);
@@ -100,7 +100,7 @@ test("failed profile refresh after save retains class and offers retry without r
   render(<MemoryRouter><MobileTeacherClasses /></MemoryRouter>);
   await screen.findByText("Synthetic Child", { selector: ".mobile-class-roster span" });
   await screen.findByText(/Synthetic.*child@school.test/);
-  fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save Roster" }));
   await screen.findByText("Roster saved.");
   expect(await screen.findByRole("alert")).toHaveTextContent("saved classes are unchanged");
   expect(screen.getByText("1 students")).toBeInTheDocument();
@@ -118,7 +118,7 @@ test("older mobile profile responses cannot restore removed roster names", async
   (axios.put as jest.Mock).mockResolvedValue({ data: { ...current, rosterRevision: 1, classes: [classItem] } });
   render(<MemoryRouter><MobileTeacherClasses /></MemoryRouter>);
   fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
-  fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save Roster" }));
   await screen.findByText("Roster saved.");
   await act(async () => { finish({ data: [student] }); });
   expect(screen.getByText("0 students")).toBeInTheDocument();

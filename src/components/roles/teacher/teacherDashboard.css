@@ -1,0 +1,137 @@
+.teacher-setup-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin: 0 12px 12px;
+  padding: 12px 16px;
+  border: 1px solid #c5dadb;
+  border-inline-start: 4px solid #28565b;
+  border-radius: 6px;
+  background: #f1f7f7;
+  color: #21464a;
+}
+
+.teacher-setup-notice h2 {
+  margin: 0 0 3px;
+  color: inherit;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.teacher-setup-notice p {
+  margin: 0;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.teacher-setup-action {
+  padding: 9px 14px;
+  border: 1px solid #28565b;
+  border-radius: 5px;
+  background: #28565b;
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.teacher-setup-action:hover {
+  background: #1c4247;
+}
+
+.teacher-setup-action:focus-visible {
+  outline: 2px solid #28565b;
+  outline-offset: 3px;
+}
+
+.teacher-class-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 12px 12px;
+}
+
+.teacher-classroom-counts {
+  margin: 12px;
+}
+
+#menu.teacher-navigation.navbar-default .navbar-nav > li > :is(a, .page-scroll),
+#menu.teacher-navigation.navbar-default .navbar-nav .feature-menu-dropdown .item {
+  box-sizing: border-box;
+  display: block;
+  margin: 0;
+  padding: 9px 10px;
+  border-radius: 4px;
+  font: 600 13px/20px Lato, sans-serif;
+  text-transform: uppercase;
+}
+
+#menu.teacher-navigation.navbar-default .navbar-nav > li > :is(a, div.page-scroll),
+#menu.teacher-navigation.navbar-default .navbar-nav .feature-menu-dropdown .item {
+  color: #29474b;
+}
+
+#menu.teacher-navigation.navbar-default .navbar-nav > li > div::after {
+  content: none;
+}
+
+#menu.teacher-navigation.navbar-default .navbar-nav > li > :is(a, div.page-scroll):hover,
+#menu.teacher-navigation.navbar-default .navbar-nav > li[aria-current] > .page-scroll,
+#menu.teacher-navigation.navbar-default .navbar-nav .feature-menu-dropdown .item:hover {
+  background: #e8f1f1;
+  color: #193f44;
+}
+
+#menu.teacher-navigation.navbar-default .navbar-nav > li[aria-current] > .page-scroll {
+  box-shadow: inset 0 -2px #28565b;
+}
+
+#menu.teacher-navigation.navbar-default .navbar-nav > li > :is(a, .page-scroll):focus-visible,
+#menu.teacher-navigation.navbar-default .navbar-nav .feature-menu-dropdown .item:focus-visible {
+  outline: 2px solid #28565b;
+  outline-offset: -2px;
+}
+
+#menu.teacher-navigation.navbar-default .navbar-nav > li > .login-btn {
+  width: auto;
+  padding-inline: 14px;
+  border-radius: 20px;
+}
+
+#menu.teacher-navigation.navbar-default .navbar-nav > li > .feature-menu-dropdown {
+  top: 100%;
+  width: max-content !important;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid #c5dadb;
+  border-radius: 5px;
+  background: white !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+@media (min-width: 768px) {
+  #menu.teacher-navigation .navbar-nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 3px;
+    max-width: 100%;
+    margin-right: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  #menu.teacher-navigation.navbar-default .navbar-nav > li > .feature-menu-dropdown {
+    position: static !important;
+    width: auto !important;
+    min-width: 0;
+  }
+
+  #menu.teacher-navigation.navbar-default .navbar-nav .feature-menu-dropdown .item {
+    min-width: 0;
+  }
+}
