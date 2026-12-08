@@ -1,5 +1,5 @@
 import { awardValidation, committedAwardBalance, currencyFailure } from "../../../utils/currency";
-import { assignmentCreationWarning } from "../../../utils/assignmentStatus";
+import { referralCreationWarning } from "../../../utils/referralSubmission";
 import { FormEvent, useEffect, useMemo, useState, useRef } from "react";
 import axios from "axios";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
@@ -48,7 +48,7 @@ const MobileAdminCreateRecordV2 = () => {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [assignmentWarning, setAssignmentWarning] = useState("");
+  const [submissionWarning, setSubmissionWarning] = useState("");
   const [success, setSuccess] = useState(false);
   useEffect(() => {
     Promise.all([
@@ -114,7 +114,7 @@ const MobileAdminCreateRecordV2 = () => {
         const balance = committedAwardBalance(result.data, payload);
         setOverview(current => current ? ({ ...current, teacher: { ...current.teacher, currency: balance } }) : current);
       }
-      setAssignmentWarning(assignmentCreationWarning(result.data)); setSuccess(true);
+      setSubmissionWarning(referralCreationWarning(result.data)); setSuccess(true);
     } catch (err) {
       setError(kind === "SHOUT_OUT" ? currencyFailure(err) : "The request did not complete. Check records before retrying.");
     } finally {
@@ -154,8 +154,8 @@ const MobileAdminCreateRecordV2 = () => {
         <section className="mobile-create-v2-content mobile-create-v2-success">
           <CheckCircleRoundedIcon />
           <p>{kind === "SHOUT_OUT" ? "Recognition saved" : "Referral created"}</p>
-          {assignmentWarning && <p role="alert">{assignmentWarning}</p>}
-          <h2>{assignmentWarning ? "Case saved — assignment needs attention" : "All set"}</h2>
+          <h2>All set</h2>
+          {submissionWarning && <p role="alert">{submissionWarning}</p>}
           <span>
             {selected.length}{" "}
             {selected.length === 1 ? "student was" : "students were"} included.
