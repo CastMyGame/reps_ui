@@ -1,4 +1,5 @@
 import { classKey, formatClassPeriod } from "../../../utils/roster";
+import { referralHistoryCategory } from "../../../utils/referralHistory";
 import { useState, useEffect, useRef, useMemo } from "react";
 import {
   Table,
@@ -77,6 +78,7 @@ const TeacherStudentPanel: React.FC<StudentPanelProps> = ({
     | "punishments"
     | "positiveShoutOuts"
     | "behavioralConcerns"
+    | "academicConcerns"
   >("all");
 
   const isAdmin = !!(data as AdminOverviewDto)?.teachers;
@@ -326,25 +328,19 @@ const TeacherStudentPanel: React.FC<StudentPanelProps> = ({
     });
   }, [studentData]);
 
-  const positiveShoutOutsData = useMemo(() => {
-    return sortedStudentData.filter(
-      (student) => student.infractionName === "Positive Behavior Shout Out!",
-    );
+  const historyByCategory = useMemo(() => {
+    const groups: Record<ReturnType<typeof referralHistoryCategory>, TeacherReferral[]> = {
+      positiveShoutOuts: [], behavioralConcerns: [], academicConcerns: [], punishments: [],
+    };
+    for (const record of sortedStudentData) {
+      groups[referralHistoryCategory(record.infractionName)].push(record);
+    }
+    return groups;
   }, [sortedStudentData]);
-
-  const behavioralConcernsData = useMemo(() => {
-    return sortedStudentData.filter(
-      (student) => student.infractionName === "Behavioral Concern",
-    );
-  }, [sortedStudentData]);
-
-  const punishmentsOnlyData = useMemo(() => {
-    return sortedStudentData.filter(
-      (student) =>
-        student.infractionName !== "Positive Behavior Shout Out!" &&
-        student.infractionName !== "Behavioral Concern",
-    );
-  }, [sortedStudentData]);
+  const { positiveShoutOuts: positiveShoutOutsData, punishments: punishmentsOnlyData } = historyByCategory;
+  const isAcademicConcernTab = selectedStudentTab === "academicConcerns";
+  const concernLabel = isAcademicConcernTab ? "Academic Concerns" : "Behavioral Concerns";
+  const concernData = isAcademicConcernTab ? historyByCategory.academicConcerns : historyByCategory.behavioralConcerns;
 
   const handleProfileClick = (x: CellClickedEvent) => {
     fetchStudentData(x.data.studentEmail);
@@ -561,6 +557,7 @@ const TeacherStudentPanel: React.FC<StudentPanelProps> = ({
                             label="Behavioral Concerns"
                             value="behavioralConcerns"
                           />
+                          <Tab label="Academic Concerns" value="academicConcerns" />
                         </Tabs>
                       </Box>
 
@@ -1089,14 +1086,14 @@ const TeacherStudentPanel: React.FC<StudentPanelProps> = ({
                           </>
                         )}
 
-                        {selectedStudentTab === "behavioralConcerns" && (
+                        {(selectedStudentTab === "behavioralConcerns" || isAcademicConcernTab) && (
                           <>
                             <h3 style={{ marginTop: 0 }}>
-                              Behavioral Concerns
+                              {concernLabel}
                             </h3>
 
-                            {behavioralConcernsData.length === 0 ? (
-                              <p>No behavioral concerns found.</p>
+                            {concernData.length === 0 ? (
+                              <p>No {concernLabel.toLowerCase()} found.</p>
                             ) : (
                               <TableContainer
                                 style={{
@@ -1134,7 +1131,7 @@ const TeacherStudentPanel: React.FC<StudentPanelProps> = ({
                                     </TableRow>
                                   </TableHead>
                                   <TableBody>
-                                    {behavioralConcernsData.map(
+                                    {concernData.map(
                                       (student, index) => (
                                         <TableRow
                                           key={index}

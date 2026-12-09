@@ -19,6 +19,7 @@ test("a referral with an unconfirmed notification stays saved and an in-flight d
   render(<MemoryRouter><MobileAdminCreateRecordV2 /></MemoryRouter>);
   fireEvent.click(await screen.findByRole("radio", { name: /Referral/ }));
   fireEvent.click(screen.getByRole("checkbox", { name: /Synthetic Student/ }));
+  fireEvent.change(screen.getByLabelText("Referral type"), { target: { value: "Academic Concern" } });
   const period = screen.getByLabelText("Period") as HTMLSelectElement;
   fireEvent.change(period, { target: { value: period.options[1].value } });
   fireEvent.change(screen.getByLabelText("Brief description"), { target: { value: "Synthetic referral" } });
@@ -26,14 +27,18 @@ test("a referral with an unconfirmed notification stays saved and an in-flight d
   fireEvent.submit(form);
   fireEvent.submit(form);
   expect(axios.post).toHaveBeenCalledTimes(1);
+  expect(axios.post).toHaveBeenCalledWith(
+    expect.stringContaining("/startPunish/formList"),
+    [expect.objectContaining({ infractionName: "Academic Concern" })],
+    expect.anything(),
+  );
 
   await act(async () => {
-    complete({ data: [{ punishment: { punishmentId: "saved-case", assignmentWork: { state: "UNAVAILABLE" } }, notificationStatus: "DELIVERY_UNCONFIRMED" }] });
+    complete({ data: [{ punishment: { punishmentId: "saved-case", status: "AC" }, notificationStatus: "DELIVERY_UNCONFIRMED" }] });
   });
 
   expect(screen.getByText("Referral created")).toBeInTheDocument();
   expect(screen.getByRole("alert")).toHaveTextContent("Referral saved. Notification delivery could not be confirmed.");
-  expect(screen.getByRole("alert")).toHaveTextContent("an unavailable assignment");
   expect(screen.queryByText(/check records before retrying/i)).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Create another record" }));
   expect(screen.getByLabelText("Brief description")).toHaveValue("");

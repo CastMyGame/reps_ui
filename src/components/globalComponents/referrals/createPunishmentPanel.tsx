@@ -1,6 +1,6 @@
 import { awardValidation, committedAwardBalance, currencyFailure } from "../../../utils/currency";
 import React, { useRef, useState, useEffect } from "react";
-import { referralCreationWarning } from "../../../utils/referralSubmission";
+import { referralCreationFailure, referralCreationWarning } from "../../../utils/referralSubmission";
 import axios from "axios";
 import { baseUrl } from "../../../utils/jsonData";
 import Button from "@mui/material/Button";
@@ -274,7 +274,7 @@ const CreatePunishmentPanel: React.FC<CreatePunishmentProps> = ({
       })
       .catch(function (error) {
         console.error(error);
-        setToast({ display: true, message: positive ? currencyFailure(error) : "The request did not complete. Check records before retrying." });
+        setToast({ display: true, message: positive ? currencyFailure(error) : referralCreationFailure(error) });
         setToastSeverity("error");
         setTimeout(() => {
           sending.current = false; setLoading(false);
