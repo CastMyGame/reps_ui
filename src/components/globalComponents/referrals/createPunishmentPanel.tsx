@@ -1,6 +1,6 @@
 import { awardValidation, committedAwardBalance, currencyFailure } from "../../../utils/currency";
 import React, { useRef, useState, useEffect } from "react";
-import { assignmentCreationWarning } from "../../../utils/assignmentStatus";
+import { referralCreationWarning } from "../../../utils/referralSubmission";
 import axios from "axios";
 import { baseUrl } from "../../../utils/jsonData";
 import Button from "@mui/material/Button";
@@ -262,7 +262,7 @@ const CreatePunishmentPanel: React.FC<CreatePunishmentProps> = ({
       })
       .then(function (res) {
         if (positive) setCommittedBalance(committedAwardBalance(res.data, payload));
-        const warning = assignmentCreationWarning(res.data);
+        const warning = referralCreationWarning(res.data);
         setToastSeverity(warning ? "warning" : "success");
         setToast({ display: true, message: warning || (positive ? "Recognition and currency award saved" : "Referral successfully created") });
         setTimeout(() => {
