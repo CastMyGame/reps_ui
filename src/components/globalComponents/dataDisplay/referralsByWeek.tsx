@@ -79,6 +79,11 @@ export const TotalReferralByWeek: React.FC<TotalReferralProps> = ({
       rangeWeeks,
       safePunishmentResponse
     ).map((week) => week);
+    const academicConcernData = GenerateBxByWeek(
+      "Academic Concern",
+      rangeWeeks,
+      safePunishmentResponse
+    );
     const officeReferralData = GenerateBxByWeek(
       "Office Referral",
       rangeWeeks,
@@ -124,6 +129,12 @@ export const TotalReferralByWeek: React.FC<TotalReferralProps> = ({
         },
       },
       {
+        name: "Academic Concern",
+        type: "line",
+        data: academicConcernData,
+        itemStyle: { color: "#2563eb" },
+      },
+      {
         name: "Teacher Managed",
         type: "line",
         data: teacherManagedReferrals,
@@ -151,6 +162,7 @@ export const TotalReferralByWeek: React.FC<TotalReferralProps> = ({
     legend: {
       data: [
         "Behavioral Concern",
+        "Academic Concern",
         "Positive Shout Out!",
         "Teacher Managed",
         "Office Managed",

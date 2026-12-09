@@ -1,5 +1,5 @@
 import { awardValidation, committedAwardBalance, currencyFailure } from "../../../utils/currency";
-import { referralCreationWarning } from "../../../utils/referralSubmission";
+import { referralCreationFailure, referralCreationWarning } from "../../../utils/referralSubmission";
 import { FormEvent, useEffect, useMemo, useState, useRef } from "react";
 import axios from "axios";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
@@ -116,7 +116,7 @@ const MobileAdminCreateRecordV2 = () => {
       }
       setSubmissionWarning(referralCreationWarning(result.data)); setSuccess(true);
     } catch (err) {
-      setError(kind === "SHOUT_OUT" ? currencyFailure(err) : "The request did not complete. Check records before retrying.");
+      setError(kind === "SHOUT_OUT" ? currencyFailure(err) : referralCreationFailure(err));
     } finally {
       sending.current = false; setSubmitting(false);
     }
