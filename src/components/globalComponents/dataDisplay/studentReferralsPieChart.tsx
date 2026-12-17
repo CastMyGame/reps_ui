@@ -1,26 +1,18 @@
 import ReactEcharts from "echarts-for-react";
-import { TeacherReferral } from "src/types/responses";
+import type { TeacherReferral } from "src/types/responses";
+import { referralHistoryCategory } from "../../../utils/referralHistory";
 
 interface StudentPieProps {
-  data: TeacherReferral[];
+  data: Pick<TeacherReferral, "infractionName">[];
 }
 
 const StudentReferralsPieChart: React.FC<StudentPieProps> = ({
   data = [],
 }) => {
-  const referralData = (data).filter(
-    (punishment: TeacherReferral) =>
-      punishment.infractionName !== "Positive Behavior Shout Out!" ||
-      "Behavioral Concern"
-  ).length;
-  const positiveData = (data).filter(
-    (punishment: TeacherReferral) =>
-      punishment.infractionName === "Positive Behavior Shout Out!"
-  ).length;
-  const behavioralConcernData = (data).filter(
-    (punishment: TeacherReferral) =>
-      punishment.infractionName === "Behavioral Concern"
-  ).length;
+  const counts = { punishments: 0, positiveShoutOuts: 0, behavioralConcerns: 0, academicConcerns: 0 };
+  for (const referral of data) {
+    counts[referralHistoryCategory(referral.infractionName)] += 1;
+  }
 
   const option = {
     title: {
@@ -39,9 +31,10 @@ const StudentReferralsPieChart: React.FC<StudentPieProps> = ({
         type: "pie",
         radius: "50%",
         data: [
-          { value: behavioralConcernData, name: "Behavioral Concern" },
-          { value: positiveData, name: "Positive Shout Out!" },
-          { value: referralData, name: "Teacher Referrals" },
+          { value: counts.behavioralConcerns, name: "Behavioral Concern" },
+          { value: counts.academicConcerns, name: "Academic Concern" },
+          { value: counts.positiveShoutOuts, name: "Positive Shout Out!" },
+          { value: counts.punishments, name: "Teacher Referrals" },
         ],
         emphasis: {
           itemStyle: {
