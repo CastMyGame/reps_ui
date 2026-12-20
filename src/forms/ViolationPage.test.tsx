@@ -84,6 +84,18 @@ test("successful submission waits for the server, is single-flight, and shows pe
   const saved:any=fixture();saved.work.state="SUBMITTED";saved.caseStatus="PENDING";
   await act(async()=>finish(saved));expect(screen.getByText(/Assignment submitted/)).toBeInTheDocument();expect(button).toBeDisabled();
 });
+test("automatic completion follows the server's closed response and shows no review message", async () => {
+  const saved = fixture();
+  saved.work.state = "COMPLETED";
+  saved.caseStatus = "CLOSED";
+  change.mockResolvedValueOnce(saved);
+  render(<ViolationPage assignment={assignment} />);
+  await screen.findByLabelText(/Describe what happened/);
+  fireEvent.click(screen.getByRole("button", { name: "Submit assignment" }));
+  expect(await screen.findByText("Assignment complete. The referral is closed.")).toBeInTheDocument();
+  expect(screen.queryByText(/awaiting staff review/)).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Submit assignment" })).toBeDisabled();
+});
 test("navigation save does not permit leaving when the student types newer answers during the request", async () => {
   let finish:any, save:(()=>Promise<boolean>)|undefined, result:Promise<boolean>|undefined;
   change.mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve;}));
