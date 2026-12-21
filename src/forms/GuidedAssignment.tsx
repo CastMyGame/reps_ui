@@ -110,7 +110,7 @@ export default function GuidedAssignment({ initial, onReturnHome }: { initial: A
     </header>
 
     {error && <p className="guided-feedback" role="alert">{error}</p>}
-    <section className="guided-content">
+    <div className="guided-content">
       {finished ? <>
         <h2 ref={heading} tabIndex={-1}>{step === "PASSED" ? "Assignment complete" : "Try again"}</h2>
         <p>Your score is <strong>{guided.score}%</strong>. The passing score is {guided.passingScore}%.</p>
@@ -121,13 +121,13 @@ export default function GuidedAssignment({ initial, onReturnHome }: { initial: A
       </> : step === "EXPLANATION" ? <>
         <h2 ref={heading} tabIndex={-1}>Review the explanation</h2>
         <p><strong>Correct answer:</strong> {guided.correctAnswer}</p>
-        <p className="guided-reading">{guided.explanation}</p>
+        <p className="guided-reading"><span>{guided.explanation}</span></p>
         <p>{waiting ? <>Time remaining <strong>{Math.ceil(guided.remainingMillis / 1000)} seconds</strong></> : "You can continue."}</p>
-        <p>{waiting && "The timer pauses when you leave this page."}</p>
+        {waiting && <p>The timer pauses when you leave this page.</p>}
         <button type="button" disabled={waiting || saving} onClick={() => void send("advance")}>Continue</button>
       </> : <>
         {step === "CORRECTIVE" && <p className="guided-feedback" role="status">That answer was incorrect. Try this corrective scenario.</p>}
-        {guided.context && <p className="guided-reading">{guided.context}</p>}
+        {guided.context && <p className="guided-reading"><span>{guided.context}</span></p>}
         <h2 ref={heading} tabIndex={-1} id="guided-question">{guided.prompt}</h2>
         <form onSubmit={event => { event.preventDefault(); if (selection) void send("answer", selection); }}>
           <fieldset aria-labelledby="guided-question" disabled={!answering || saving}>
@@ -143,6 +143,6 @@ export default function GuidedAssignment({ initial, onReturnHome }: { initial: A
             : <button type="button" disabled={saving} onClick={() => void send("advance")}>{questionNumber === questionCount ? "See results" : "Continue"}</button>}
         </form>
       </>}
-    </section>
+    </div>
   </article>;
 }

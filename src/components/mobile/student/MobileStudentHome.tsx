@@ -35,11 +35,13 @@ const MobileStudentHome = () => {
     .filter((item) => item.status === "OPEN" || item.status === "PENDING"), [overview]);
   const firstName = overview.student?.firstName || sessionStorage.getItem("userName") || "Student";
 
-  if (selected) return <main className="mobile-student-app">
-    <section className="mobile-student-content">
+  if (selected) return <main className="mobile-student-app guided-student-page">
+    <nav className="guided-mobile-nav" aria-label="Assignment navigation">
       <button type="button" onClick={() => setSelected(undefined)}>Back to assignments</button>
+    </nav>
+    <div className="guided-assignment-panel">
       <ViolationPage assignment={selected} onReturnHome={() => setSelected(undefined)} />
-    </section>
+    </div>
   </main>;
 
   return <main className="mobile-student-app">
