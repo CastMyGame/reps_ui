@@ -179,7 +179,8 @@ const StudentDashboard = () => {
                 />
               )}
               {panelName === "startAssignment" && selectAssignmentToStart && (
-                <ViolationPage assignment={selectAssignmentToStart} onDirtyChange={setAssignmentDirty} onSaveReady={registerSave} />
+                <ViolationPage assignment={selectAssignmentToStart} onDirtyChange={setAssignmentDirty} onSaveReady={registerSave}
+                  onReturnHome={() => { setSelectAssignmentToStart(undefined); setPanelName("openAssignments"); }} />
               )}
             </div>
           </>

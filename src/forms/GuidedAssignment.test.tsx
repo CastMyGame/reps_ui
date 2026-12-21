@@ -70,3 +70,30 @@ test("failed results show the final score and explicitly start a new attempt", a
   await waitFor(() => expect(screen.getByText("Question 1 of 5")).toBeVisible());
   expect(change).toHaveBeenCalledWith("case", "guided", expect.objectContaining({ guidedAction: "retry", attempt: 1 }));
 });
+
+test.each(["PRIMARY", "CORRECTIVE"] as const)("a saved correct %s answer opens the next question without a second write", async step => {
+  const original = response({ step });
+  change.mockResolvedValueOnce(response({ step: "PRIMARY", questionNumber: 2, questionId: "q2", prompt: "Next question" }, 2));
+  render(<GuidedAssignment initial={original} />);
+  fireEvent.click(screen.getByRole("radio", { name: "Ask the teacher" }));
+  expect(change).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Submit answer" }));
+  expect(await screen.findByRole("heading", { name: "Next question" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Continue" })).not.toBeInTheDocument();
+  expect(change).toHaveBeenCalledTimes(1);
+  expect(change).toHaveBeenCalledWith("case", "guided", expect.objectContaining({ guidedAction: "answer", guidedStep: step, optionId: "ask" }));
+});
+
+test("the final saved pass offers Return to Home without writing another assignment action", async () => {
+  const home = jest.fn();
+  const finalQuestion = response({ step: "CORRECTIVE", questionNumber: 5, questionId: "q5" });
+  change.mockResolvedValueOnce({ ...response({ step: "PASSED", questionNumber: 5, score: 80 }, 2), caseStatus: "CLOSED" });
+  render(<GuidedAssignment initial={finalQuestion} onReturnHome={home} />);
+  fireEvent.click(screen.getByRole("radio", { name: "Ask the teacher" }));
+  fireEvent.click(screen.getByRole("button", { name: "Submit answer" }));
+  expect(await screen.findByRole("heading", { name: "Assignment complete" })).toBeVisible();
+  expect(screen.getByText("Your referral was closed automatically.")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Return to Home" }));
+  expect(home).toHaveBeenCalledTimes(1);
+  expect(change).toHaveBeenCalledTimes(1);
+});

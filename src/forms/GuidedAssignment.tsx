@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { AssignmentView, GuidedAction, WorkCommand, assignmentError, changeAssignment, loadAssignment } from "../utils/api/assignmentLifecycle";
 import "./GuidedAssignment.css";
 
-export default function GuidedAssignment({ initial }: { initial: AssignmentView }) {
+export default function GuidedAssignment({ initial, onReturnHome }: { initial: AssignmentView; onReturnHome?: () => void }) {
   const [view, setView] = useState(initial);
   const [selection, setSelection] = useState("");
   const [saving, setSaving] = useState(false);
@@ -114,8 +114,10 @@ export default function GuidedAssignment({ initial }: { initial: AssignmentView 
       {finished ? <>
         <h2 ref={heading} tabIndex={-1}>{step === "PASSED" ? "Assignment complete" : "Try again"}</h2>
         <p>Your score is <strong>{guided.score}%</strong>. The passing score is {guided.passingScore}%.</p>
-        <p>{step === "PASSED" ? "Your referral is closed." : "Your referral is still open. Start a new attempt when you are ready."}</p>
-        {step === "FAILED" && <button type="button" disabled={saving} onClick={() => void send("retry")}>Start a new attempt</button>}
+        <p>{step === "PASSED" ? "Your referral was closed automatically." : "Your referral is still open. Start a new attempt when you are ready."}</p>
+        {step === "PASSED"
+          ? <button type="button" onClick={onReturnHome ?? (() => window.location.assign("/dashboard/student"))}>Return to Home</button>
+          : <button type="button" disabled={saving} onClick={() => void send("retry")}>Start a new attempt</button>}
       </> : step === "EXPLANATION" ? <>
         <h2 ref={heading} tabIndex={-1}>Review the explanation</h2>
         <p><strong>Correct answer:</strong> {guided.correctAnswer}</p>

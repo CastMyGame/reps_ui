@@ -38,7 +38,7 @@ const MobileStudentHome = () => {
   if (selected) return <main className="mobile-student-app">
     <section className="mobile-student-content">
       <button type="button" onClick={() => setSelected(undefined)}>Back to assignments</button>
-      <ViolationPage assignment={selected} />
+      <ViolationPage assignment={selected} onReturnHome={() => setSelected(undefined)} />
     </section>
   </main>;
 

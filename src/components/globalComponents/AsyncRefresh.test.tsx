@@ -254,6 +254,21 @@ describe("tracked roster and behavior-type requests", () => {
 describe("punishment list requests", () => {
   beforeEach(() => (axios.get as jest.Mock).mockResolvedValue({ data: [] }));
 
+  test("an empty archive leaves closed referrals available in Closed and All", async () => {
+    const closed = punishment("Completed");
+    closed.punishment.status = "CLOSED";
+    (axios.get as jest.Mock).mockImplementation((url: string) => url.includes("/archived")
+      ? Promise.reject({ response: { status: 404 } }) : Promise.resolve({ data: [closed] }));
+    render(<GlobalPunishmentPanel roleType="teacher" />);
+    await screen.findByText("No open referrals found.");
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Referral status" }));
+    fireEvent.click(screen.getByRole("option", { name: "Closed" }));
+    expect(await screen.findByText("Completed Student")).toBeVisible();
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Referral status" }));
+    fireEvent.click(screen.getByRole("option", { name: "All" }));
+    expect(await screen.findByText("Completed Student")).toBeVisible();
+  });
+
   test.each(["success", "failure"])("a late earlier-role %s cannot replace the newer visible list", async outcome => {
     const a = deferred(), b = deferred();
     queuePunishmentReads(a, b);

@@ -96,7 +96,11 @@ const GlobalPunishmentPanel: React.FC<GlobalPunishmentProps> = ({
     try {
       const [punishmentRes, archivedRes] = await Promise.all([
         axios.get(url, { headers }),
-        axios.get(urlArchive, { headers }),
+        axios.get(urlArchive, { headers }).catch(error => {
+          // The archive endpoint returns 404 for an empty archive.
+          if (error?.response?.status === 404) return { data: [] };
+          throw error;
+        }),
       ]);
       if (!current()) return;
 
@@ -319,6 +323,7 @@ const GlobalPunishmentPanel: React.FC<GlobalPunishmentProps> = ({
       <Select
         sx={{ width: "100%", backgroundColor: "white", fontSize: 24 }}
         labelId="filterSelected"
+        inputProps={{ "aria-label": "Referral status" }}
         value={filter}
         onChange={handleFilterChange}
         renderValue={(selected) => {
@@ -679,7 +684,8 @@ const GlobalPunishmentPanel: React.FC<GlobalPunishmentProps> = ({
                       fontStyle: "italic",
                     }}
                   >
-                    No open assignments found.
+                    {filter === "ALL" ? "No referrals found." :
+                      ["OPEN", "PENDING", "CLOSED"].includes(filter) ? `No ${filter.toLowerCase()} referrals found.` : "No referrals match this filter."}
                   </TableCell>
                 </TableRow>
               )}
