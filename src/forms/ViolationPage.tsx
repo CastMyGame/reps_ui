@@ -20,7 +20,6 @@ const ViolationPage: React.FC<ViolationProps> = ({ assignment, onDirtyChange, on
   const [submissionPending, setSubmissionPending] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState("");
-  const [submitted, setSubmitted] = useState(false);
   const [conflicted, setConflicted] = useState(false);
   const locked = useRef(false);
   const edit = useRef(0);
@@ -33,7 +32,7 @@ const ViolationPage: React.FC<ViolationProps> = ({ assignment, onDirtyChange, on
   useEffect(() => {
     if (!id) return;
     let active = true; locked.current = false; pending.current = undefined; edit.current = 0;
-    setBusy(false); setSubmissionPending(false); setDirty(false); setConflicted(false); setLoading(true); setError(""); setView(undefined); setSubmitted(false);
+    setBusy(false); setSubmissionPending(false); setDirty(false); setConflicted(false); setLoading(true); setError(""); setView(undefined);
     loadAssignment(id).then(saved => {
       if (!active) return;
       setView(saved); setQuestionId(saved.work.currentQuestionId || saved.work.template?.questions[0]?.id);
@@ -72,7 +71,6 @@ const ViolationPage: React.FC<ViolationProps> = ({ assignment, onDirtyChange, on
       if (!mounted.current || activeCase.current !== id) return false;
       setView(saved); pending.current = undefined;
       if (generation === edit.current) { setDirty(false); setQuestionId(nextQuestionId); try { sessionStorage.removeItem(draftKey); } catch { /* Saved server state remains authoritative. */ } }
-      if (operation === "submit") setSubmitted(true);
       return generation === edit.current;
     } catch (e: any) { if (mounted.current && activeCase.current === id) { setError(assignmentError(e)); if (e?.response?.status === 409) setConflicted(true); } return false; }
     finally { if (activeCase.current === id) { locked.current = false; if (mounted.current) { setBusy(false); setSubmissionPending(false); } } }
@@ -102,7 +100,7 @@ const ViolationPage: React.FC<ViolationProps> = ({ assignment, onDirtyChange, on
   const index = Math.max(0, questions.findIndex(q => q.id === questionId));
   const question = questions[index];
   const answer = answers[question?.id] || {};
-  const readOnly = submissionPending || conflicted || view.caseStatus !== "OPEN" || submitted;
+  const readOnly = submissionPending || conflicted || view.caseStatus !== "OPEN";
   return <div className="form-container-violation" style={{ width: "100%" }}>
     <h1>{view.work.template?.infractionName} — Level {view.work.template?.level}</h1>
     <p role="status">{busy ? "Saving…" : dirty ? "Unsaved changes — save before leaving" : `Saved · ${view.work.state.replace(/_/g, " ").toLowerCase()}`}</p>
@@ -115,7 +113,8 @@ const ViolationPage: React.FC<ViolationProps> = ({ assignment, onDirtyChange, on
       } catch (e) { setError(assignmentError(e)); }
     }}>Reload saved assignment</button>}
     {view.work.feedback && <p><strong>Staff feedback:</strong> {view.work.feedback}</p>}
-    {(submitted || view.work.state === "SUBMITTED") && <p role="status">Assignment submitted. Your work is saved and awaiting staff review.</p>}
+    {view.work.state === "SUBMITTED" && <p role="status">Assignment submitted. Your work is saved and awaiting staff review.</p>}
+    {view.work.state === "COMPLETED" && view.caseStatus === "CLOSED" && <p role="status">Assignment complete. The referral is closed.</p>}
     {question && <form onSubmit={event => { event.preventDefault(); void save("submit"); }}>
       <label>Question <select aria-label="Question" value={question.id} disabled={readOnly || busy} onChange={event => {
         edit.current++; setQuestionId(event.target.value); setDirty(true);

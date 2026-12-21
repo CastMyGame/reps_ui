@@ -79,6 +79,10 @@ label {
   color: white;
 }
 
+.form-container-violation label {
+  color: inherit;
+}
+
 /* Style for input fields and select boxes */
 input[type="text"],
 input[type="email"],

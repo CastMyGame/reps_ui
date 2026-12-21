@@ -84,6 +84,37 @@ test("successful submission waits for the server, is single-flight, and shows pe
   const saved:any=fixture();saved.work.state="SUBMITTED";saved.caseStatus="PENDING";
   await act(async()=>finish(saved));expect(screen.getByText(/Assignment submitted/)).toBeInTheDocument();expect(button).toBeDisabled();
 });
+test("automatic completion follows the server's closed response and shows no review message", async () => {
+  const saved = fixture();
+  saved.work.state = "COMPLETED";
+  saved.caseStatus = "CLOSED";
+  change.mockResolvedValueOnce(saved);
+  render(<ViolationPage assignment={assignment} />);
+  await screen.findByLabelText(/Describe what happened/);
+  fireEvent.click(screen.getByRole("button", { name: "Submit assignment" }));
+  expect(await screen.findByText("Assignment complete. The referral is closed.")).toBeInTheDocument();
+  expect(screen.queryByText(/awaiting staff review/)).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Submit assignment" })).toBeDisabled();
+});
+test("reading choices have accessible labels and save their option identifiers without a grading key", async () => {
+  const reading = fixture();
+  const choices = [
+    { id: "ask", label: "Ask for clarification" },
+    { id: "wait", label: "Wait quietly" },
+    { id: "guess", label: "Guess" },
+    { id: "leave", label: "Leave" },
+  ];
+  reading.work.template.questions = [{ id: "q1", type: "READING_MC", prompt: "Make a choice", required: true, options: choices } as any];
+  load.mockResolvedValueOnce(reading);
+  render(<ViolationPage assignment={assignment} />);
+  await screen.findByRole("group", { name: "Make a choice" });
+  for (const choice of choices) expect(screen.getByRole("radio", { name: choice.label })).toBeVisible();
+  fireEvent.click(screen.getByRole("radio", { name: "Ask for clarification" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save progress" }));
+  await waitFor(() => expect(change).toHaveBeenCalledWith("case", "save", expect.objectContaining({
+    answers: { q1: { optionIds: ["ask"] } },
+  })));
+});
 test("navigation save does not permit leaving when the student types newer answers during the request", async () => {
   let finish:any, save:(()=>Promise<boolean>)|undefined, result:Promise<boolean>|undefined;
   change.mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve;}));
