@@ -75,7 +75,7 @@ export interface OfficeReferralResponse {
 }
 
 export interface TeacherReferral {
-  assignmentWork?: { state: string };
+  assignmentWork?: { state: string; template?: { guidedFormatVersion?: number } };
   punishmentId: string;
   studentEmail: string;
   schoolName: string;

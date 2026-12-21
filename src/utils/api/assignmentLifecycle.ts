@@ -7,10 +7,18 @@ export interface AssignmentWork {
   submissions: { id: string; submittedAt?: string; outcome: string; answers: Record<string, WorkAnswer>; template?: AssignmentTemplate; reviewer?: string; feedback?: string; reviewedAt?: string }[];
 }
 export interface AssignmentView { caseId: string; caseStatus: string; available: boolean; recoveryRequired: boolean; work: AssignmentWork;
-  originalRecord?: string[]; legacyAnswerHistory?: Record<string, string[]>; }
+  originalRecord?: string[]; legacyAnswerHistory?: Record<string, string[]>; guided?: GuidedView; }
+export type GuidedStep = "PRIMARY" | "CORRECTIVE" | "EXPLANATION" | "ADVANCE" | "FAILED" | "PASSED";
+export type GuidedAction = "answer" | "advance" | "observe" | "pause" | "retry";
+export interface GuidedView {
+  attempt: number; questionNumber: number; questionCount: number; questionId: string; step: GuidedStep;
+  context?: string; prompt?: string; options: { id: string; label: string }[]; selectedOptionId?: string;
+  correct?: boolean; explanation?: string; correctAnswer?: string; remainingMillis: number; score?: number; passingScore: number;
+}
 export interface WorkCommand {
   version: number; actionId: string; answers?: Record<string, WorkAnswer>; currentQuestionId?: string;
   decision?: "ACCEPT" | "REJECT"; feedback?: string; templateId?: string; confirmRestart?: boolean;
+  guidedAction?: GuidedAction; attempt?: number; guidedStep?: GuidedStep; optionId?: string; viewerId?: string;
 }
 export async function loadAssignment(id: string): Promise<AssignmentView> {
   return (await api.get(`/assignments/v1/cases/${encodeURIComponent(id)}`)).data;

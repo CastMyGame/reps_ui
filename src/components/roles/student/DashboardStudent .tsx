@@ -71,8 +71,11 @@ const StudentDashboard = () => {
     setPanelName("startAssignment");
   };
 
+  const guided = panelName === "startAssignment" && selectAssignmentToStart &&
+    "assignmentWork" in selectAssignmentToStart && !!selectAssignmentToStart.assignmentWork?.template?.guidedFormatVersion;
+
   return loggedIn ? (
-    <>
+    <div className={guided ? "guided-student-page" : undefined}>
       <div>
         {modalType === "contact" && (
           <ContactUsModal setContactUsDisplayModal={setModalType} />
@@ -85,9 +88,9 @@ const StudentDashboard = () => {
         />
       </div>
       <div className="student-main-content">
-        <div style={{ width: "100%" }} className="dashboard-title">
+        {!guided && <div style={{ width: "100%" }} className="dashboard-title">
           <div>Student Dashboard</div>
-        </div>
+        </div>}
 
         {punishments == null ? (
           <div
@@ -167,7 +170,7 @@ const StudentDashboard = () => {
                 </div>
               </div>
             )}
-            <div style={{ height: "80vh" }} className="student-panel">
+            <div style={guided ? undefined : { height: "80vh" }} className={guided ? "guided-assignment-panel" : "student-panel"}>
               {panelName === "closedAssignments" && (
                 <StudentClosedPunishmentPanel listOfPunishments={punishments} />
               )}
@@ -179,7 +182,8 @@ const StudentDashboard = () => {
                 />
               )}
               {panelName === "startAssignment" && selectAssignmentToStart && (
-                <ViolationPage assignment={selectAssignmentToStart} onDirtyChange={setAssignmentDirty} onSaveReady={registerSave} />
+                <ViolationPage assignment={selectAssignmentToStart} onDirtyChange={setAssignmentDirty} onSaveReady={registerSave}
+                  onReturnHome={() => { setSelectAssignmentToStart(undefined); setPanelName("openAssignments"); }} />
               )}
             </div>
           </>
@@ -193,7 +197,7 @@ const StudentDashboard = () => {
           <NotificationBar />
         </Drawer>
       </div>
-    </>
+    </div>
   ) : null;
 };
 

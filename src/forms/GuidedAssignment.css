@@ -1,0 +1,179 @@
+.guided-student-page {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100dvh;
+}
+
+.guided-student-page #menu { margin-block-end: 0; }
+
+.guided-student-page .student-main-content,
+.guided-assignment-panel {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.guided-mobile-nav {
+  padding: 0.3em clamp(12px, 4vw, 28px);
+  border-bottom: 1px solid #cfddda;
+  background: #eff6f4;
+  font-size: medium;
+}
+
+.guided-mobile-nav button {
+  min-block-size: 48px;
+  padding: 0 0.5em;
+  border: 0;
+  background: transparent;
+  color: #204e46;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.guided-assignment {
+  --assignment-title-size: 1.625em;
+  --assignment-question-size: 1.5em;
+  --assignment-copy-size: 1.1875em;
+  flex: 1 0 auto;
+  inline-size: 100%;
+  box-sizing: border-box;
+  padding: 0.9em clamp(12px, 4vw, 128px) 2em;
+  background: #fff;
+  color: #18302e;
+  /* Use the browser's preferred font size even when the Bootstrap root is 10px. */
+  font-size: medium;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.guided-assignment h1 {
+  margin: 0.15em 0 0.45em;
+  color: inherit;
+  font-size: var(--assignment-title-size);
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.guided-assignment h2 {
+  max-inline-size: 60ch;
+  margin: 0 0 0.55em;
+  color: inherit;
+  font-size: var(--assignment-question-size);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.guided-level { margin: 0; color: #355b55; font-weight: 700; }
+
+.guided-progress-label {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25em 1em;
+  color: #355b55;
+}
+
+.guided-assignment progress {
+  display: block;
+  inline-size: 100%;
+  block-size: 0.6em;
+  margin-block-start: 0.35em;
+  accent-color: #176659;
+}
+
+.guided-content { margin-block-start: 1em; }
+
+.guided-content p,
+.guided-assignment .guided-feedback,
+.guided-assignment .guided-choice { font-size: var(--assignment-copy-size); }
+
+.guided-content p { margin: 0 0 0.7em; }
+
+.guided-reading,
+.guided-feedback {
+  padding: 0.55em 0.75em;
+  border-radius: 0.5em;
+  background: #eff6f4;
+  white-space: pre-line;
+}
+
+.guided-reading span { display: block; max-inline-size: 80ch; }
+.guided-assignment > .guided-feedback { margin: 0.75em 0 0; }
+
+.guided-content fieldset {
+  display: grid;
+  gap: 0.55em;
+  min-inline-size: 0;
+  margin: 0 0 0.8em;
+  padding: 0;
+  border: 0;
+}
+
+.guided-assignment .guided-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+  box-sizing: border-box;
+  min-block-size: 48px;
+  margin: 0;
+  padding: 0.57em 0.8em;
+  border: 1px solid #9cb7b1;
+  border-radius: 0.55em;
+  color: inherit;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.guided-choice input {
+  flex: 0 0 auto;
+  inline-size: 1em;
+  block-size: 1em;
+  margin: 0;
+  accent-color: #176659;
+}
+
+.guided-assignment .guided-choice-selected {
+  background: #e4f3ee;
+  outline: 2px solid #176659;
+  outline-offset: -2px;
+}
+
+.guided-choice:focus-within,
+.guided-assignment button:focus-visible,
+.guided-mobile-nav button:focus-visible { outline: 3px solid #176659; outline-offset: 2px; }
+.guided-choice-status { display: block; }
+
+.guided-assignment button {
+  inline-size: 100%;
+  min-block-size: 48px;
+  padding: 0.55em 1.2em;
+  border: 1px solid transparent;
+  border-radius: 0.5em;
+  background: #176659;
+  color: #fff;
+  font-size: 1.1875em;
+  font-weight: 700;
+}
+
+.guided-assignment button:disabled { background: #dbe8e4; color: #314944; cursor: default; }
+
+@media (min-width: 48em) {
+  .guided-assignment { padding-block-start: 1.15em; }
+  .guided-assignment button { inline-size: auto; min-inline-size: 10em; }
+}
+
+@media (min-width: 64em) {
+  .guided-assignment {
+    --assignment-title-size: 1.875em;
+    --assignment-question-size: 1.875em;
+    --assignment-copy-size: 1.3125em;
+  }
+}
+
+@media (min-width: 75em) {
+  .guided-content fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
