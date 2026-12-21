@@ -79,6 +79,7 @@ const CreatePunishmentPanel: React.FC<CreatePunishmentProps> = ({
   data,
 }) => {
   const [listOfStudents, setListOfStudents] = useState<Student[]>([]);
+  const [catalogReferrals, setCatalogReferrals] = useState<string[]>([]);
   const [infractionTypeSelected, setInfractionTypeSelected] = useState<
     string | null
   >(null);
@@ -102,6 +103,19 @@ const CreatePunishmentPanel: React.FC<CreatePunishmentProps> = ({
 
   useEffect(() => {
     setTeacherEmailSelected(sessionStorage.getItem("email"));
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const headers = {Authorization: "Bearer " + sessionStorage.getItem("Authorization")};
+    axios.get<{infractionName: string; infractionLevel: string}[]>(`${baseUrl}/infraction/v1/all`, {headers})
+      .then(response => {
+        if (!active || !Array.isArray(response.data)) return;
+        const reserved = ["Office Referral", "Teacher Guidance Referral", "Student Guidance Referral"];
+        setCatalogReferrals(Array.from(new Set(response.data.filter(item => String(item.infractionLevel) === "1"
+          && item.infractionName && !reserved.includes(item.infractionName)).map(item => item.infractionName))).sort());
+      }).catch(() => { /* The established choices remain available if the catalog cannot load. */ });
+    return () => { active = false; };
   }, []);
 
   const sending = useRef(false);
@@ -162,6 +176,8 @@ const CreatePunishmentPanel: React.FC<CreatePunishmentProps> = ({
   };
 
   type InfractionType = (typeof infractionSelectOptions)[number]["value"];
+  const referralOptions = [...infractionSelectOptions, ...catalogReferrals
+    .filter(value => !infractionSelectOptions.some(option => option.value === value)).map(value => ({value, label: value}))];
 
   const getDescription = (selectedOption: InfractionType): string => {
     return (
@@ -612,7 +628,7 @@ const CreatePunishmentPanel: React.FC<CreatePunishmentProps> = ({
                       }}
                       MenuProps={MenuProps}
                     >
-                      {infractionSelectOptions.map((name) => (
+                      {referralOptions.map((name) => (
                         <MenuItem
                           key={name.value}
                           value={name.value}

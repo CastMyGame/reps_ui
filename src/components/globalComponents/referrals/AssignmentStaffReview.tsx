@@ -14,6 +14,8 @@ export default function AssignmentStaffReview({ id, onClose, onSaved }: { id: st
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [catalogError, setCatalogError] = useState("");
+  const [resolutionReason, setResolutionReason] = useState("");
+  const [resolutionConfirmed, setResolutionConfirmed] = useState(false);
   const lock = useRef(false);
   const pending = useRef<{ key: string; command: WorkCommand }>();
   useEffect(() => {
@@ -29,7 +31,10 @@ export default function AssignmentStaffReview({ id, onClose, onSaved }: { id: st
     const key = JSON.stringify({ operation, version: view.work.version, ...details });
     if (pending.current?.key !== key) pending.current = { key, command: { version: view.work.version, actionId: crypto.randomUUID(), ...details } };
       const saved = await changeAssignment(id, operation, pending.current.command);
-      setView(saved); pending.current = undefined; setMessage(operation === "bind" ? "Assignment attached. Existing case history was preserved." : "Review saved. Notification delivery is tracked separately."); onSaved();
+      setView(saved); pending.current = undefined;
+      setMessage(operation === "resolve" ? "Restorative resolution recorded. The referral is closed."
+        : operation === "bind" ? "Assignment attached. Existing case history was preserved." : "Review saved. Notification delivery is tracked separately.");
+      onSaved();
     } catch (e) { setError(assignmentError(e)); }
     finally { lock.current = false; setBusy(false); }
   };
@@ -44,11 +49,20 @@ export default function AssignmentStaffReview({ id, onClose, onSaved }: { id: st
         {Object.entries(view.legacyAnswerHistory || {}).map(([date,entries]) => <article key={date}><h4>{date}</h4>{entries.map((entry,index)=><p key={index}>{entry}</p>)}</article>)}
       </details>
       {!view.available && <p role="alert">Assignment unavailable. {view.work.unavailableReason}</p>}
-      {view.work.template?.questions.map(q => <article key={q.id}><h4>{q.prompt}</h4><p>{view.work.answers[q.id]?.text ||
+      {view.work.restorativeResolution && <p>Resolved through restorative conversation by {view.work.restorativeResolution.teacherEmail}
+        {" · "}{new Date(view.work.restorativeResolution.resolvedAt).toLocaleString()}. {view.work.restorativeResolution.reason}</p>}
+      {view.canResolveRestoratively && <fieldset>
+        <legend>Restorative conversation</legend>
+        <label>Resolution reason<textarea value={resolutionReason} onChange={e => setResolutionReason(e.target.value)} disabled={busy} maxLength={2000} /></label>
+        <label><input type="checkbox" checked={resolutionConfirmed} onChange={e => setResolutionConfirmed(e.target.checked)} disabled={busy} /> I held a restorative conversation and confirm closing this referral.</label>
+        <button type="button" disabled={busy || !resolutionConfirmed || !resolutionReason.trim()}
+          onClick={() => void change("resolve", { feedback: resolutionReason, confirmResolution: true })}>Resolve through restorative conversation</button>
+      </fieldset>}
+      {view.work.template?.questions?.map(q => <article key={q.id}><h4>{q.prompt}</h4><p>{view.work.answers[q.id]?.text ||
         view.work.answers[q.id]?.optionIds?.map(id => q.options?.find(o => o.id === id)?.label || id).join(", ") || "No answer saved"}</p>
         {view.work.answers[q.id]?.retryText && <p>Retry: {view.work.answers[q.id].retryText}</p>}</article>)}
       {view.work.submissions?.map(s => <details key={s.id}><summary>{s.outcome} · {s.submittedAt || s.reviewedAt}</summary>
-        {Object.entries(s.answers || {}).map(([key, answer]) => <p key={key}>{(s.template || view.work.template)?.questions.find(q => q.id === key)?.prompt || key}: {answer.text || answer.optionIds?.map(id => (s.template || view.work.template)?.questions.find(q => q.id === key)?.options?.find(o => o.id === id)?.label || id).join(", ")}</p>)}
+        {Object.entries(s.answers || {}).map(([key, answer]) => <p key={key}>{(s.template || view.work.template)?.questions?.find(q => q.id === key)?.prompt || key}: {answer.text || answer.optionIds?.map(id => (s.template || view.work.template)?.questions?.find(q => q.id === key)?.options?.find(o => o.id === id)?.label || id).join(", ")}</p>)}
         {s.feedback && <p>Feedback: {s.feedback}</p>}
       </details>)}
       {view.available && view.work.state === "SUBMITTED" && <>

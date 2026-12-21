@@ -261,7 +261,10 @@ const GlobalPunishmentPanel: React.FC<GlobalPunishmentProps> = ({
 
   return (
     <>
-      {assignmentCase && <AssignmentStaffReview id={assignmentCase} onClose={() => setAssignmentCase("")} onSaved={() => setToast({ visible: true, message: "Assignment change saved" })} />}
+      {assignmentCase && <AssignmentStaffReview id={assignmentCase} onClose={() => setAssignmentCase("")} onSaved={() => {
+        setToast({ visible: true, message: "Assignment change saved" });
+        void fetchPunishments();
+      }} />}
       {openModal.display && (
         <div className="modal-overlay">
           <div className="modal-content">
@@ -500,12 +503,12 @@ const GlobalPunishmentPanel: React.FC<GlobalPunishmentProps> = ({
                       <TableCell
                         style={{
                           maxWidth: "150px",
-                          whiteSpace: "normal",
+                          whiteSpace: "pre-wrap",
                           wordBreak: "break-word",
                           fontSize: 14,
                         }}
                       >
-                        {x.punishment.infractionDescription[0]}
+                        {x.punishment.infractionDescription?.[0]}
                       </TableCell>
                       {roleType === "admin" ? (
                         <TableCell

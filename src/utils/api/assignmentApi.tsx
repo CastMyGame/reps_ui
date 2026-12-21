@@ -77,3 +77,12 @@ export function createAssignmentTemplate(
 ): Promise<AssignmentTemplate> {
   return apiPost<AssignmentTemplate>("/assignments/v1/templates", payload);
 }
+
+export function listAssignmentTemplates(): Promise<AssignmentTemplate[]> {
+  return apiGet("/assignments/v1/templates");
+}
+
+export async function updateAssignmentTemplate(id: string, payload: AssignmentTemplateCreatePayload): Promise<AssignmentTemplate> {
+  const { data } = await api.put<AssignmentTemplate>(`/assignments/v1/templates/${encodeURIComponent(id)}`, payload);
+  return data;
+}

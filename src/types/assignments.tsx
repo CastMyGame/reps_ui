@@ -64,11 +64,27 @@ export interface TemplateQuestion {
   selectionMode: SelectionMode | null;
   gradingMode: GradingMode | null;
 
-  retry: RetryConfig;
+  retry: RetryConfig | null;
 
   minLength: number | null;
   maxLength: number | null;
   graded: boolean | null;
+  correctiveScenario?: CorrectiveScenario;
+  correctiveScenarioIds?: string[];
+}
+
+export interface CorrectiveScenario {
+  id: string;
+  prompt: string;
+  explanation: string;
+  options: AnswerOption[];
+}
+
+export interface LearningObjective {
+  id: string;
+  title: string;
+  primaryVariants: TemplateQuestion[];
+  correctiveScenarios: CorrectiveScenario[];
 }
 
 export type Scope = "SYSTEM_DEFAULT" | "SCHOOL_DEFAULT" | "TEACHER_DEFAULT";
@@ -95,6 +111,13 @@ export interface AssignmentTemplate {
   updatedAt: number;
 
   questions: TemplateQuestion[];
+  learningObjectives?: LearningObjective[];
+  guidedFormatVersion?: number;
+  guidedQuestionCount?: number;
+  explanationSeconds?: number;
+  passingPercent?: number;
+  randomizeGuidedAnswers?: boolean;
+  completionPolicy?: "AUTOMATIC" | "STAFF_REVIEW";
 }
 
 export interface AssignmentTemplateSummaryDTO {

@@ -100,6 +100,10 @@ const ViolationPage: React.FC<ViolationProps> = ({ assignment, onDirtyChange, on
   if (loading) return <p role="status">Loading your saved assignment…</p>;
   if (!view) return <div><p role="alert">{error || "Assignment unavailable. Contact your teacher."}</p><button type="button" onClick={() => setReload(value => value + 1)}>Retry loading</button></div>;
   if (!view.available) return <div role="alert">Assignment unavailable. {view.work.unavailableReason || "Ask your teacher to review the template binding."}</div>;
+  if (view.work.state === "STAFF_RESOLVED") return <div className="guided-assignment"><h1>Referral resolved</h1>
+    <p>Your teacher closed this referral after a restorative conversation.</p>
+    <button type="button" onClick={onReturnHome ?? (() => window.location.assign("/dashboard/student"))}>Return to Home</button>
+  </div>;
   if (view.guided) return <GuidedAssignment key={id} initial={view} onReturnHome={onReturnHome} />;
   const questions = view.work.template?.questions || [];
   const index = Math.max(0, questions.findIndex(q => q.id === questionId));
