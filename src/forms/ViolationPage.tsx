@@ -3,6 +3,7 @@ import { OfficeReferral, TeacherReferral } from "../types/responses";
 import { isTeacherReferral } from "../helperComponents/helperComponents";
 import { AssignmentView, WorkAnswer, WorkCommand, assignmentError, loadAssignment, changeAssignment } from "../utils/api/assignmentLifecycle";
 import RetryQuestionFormat from "./ViolationContents/RetryQuestionFormat";
+import GuidedAssignment from "./GuidedAssignment";
 
 interface ViolationProps {
   assignment?: TeacherReferral | OfficeReferral;
@@ -35,7 +36,9 @@ const ViolationPage: React.FC<ViolationProps> = ({ assignment, onDirtyChange, on
     setBusy(false); setSubmissionPending(false); setDirty(false); setConflicted(false); setLoading(true); setError(""); setView(undefined);
     loadAssignment(id).then(saved => {
       if (!active) return;
-      setView(saved); setQuestionId(saved.work.currentQuestionId || saved.work.template?.questions[0]?.id);
+      setView(saved);
+      if (saved.guided) return;
+      setQuestionId(saved.work.currentQuestionId || saved.work.template?.questions?.[0]?.id);
       let draft: { answers: Record<string, WorkAnswer>; questionId?: string; version: number } | undefined;
       try { draft = JSON.parse(sessionStorage.getItem(draftKey) || "null"); } catch { /* Invalid local cache is ignored. */ }
       if (draft && draft.version === saved.work.version && saved.caseStatus === "OPEN") {
@@ -96,6 +99,7 @@ const ViolationPage: React.FC<ViolationProps> = ({ assignment, onDirtyChange, on
   if (loading) return <p role="status">Loading your saved assignment…</p>;
   if (!view) return <div><p role="alert">{error || "Assignment unavailable. Contact your teacher."}</p><button type="button" onClick={() => setReload(value => value + 1)}>Retry loading</button></div>;
   if (!view.available) return <div role="alert">Assignment unavailable. {view.work.unavailableReason || "Ask your teacher to review the template binding."}</div>;
+  if (view.guided) return <GuidedAssignment key={id} initial={view} />;
   const questions = view.work.template?.questions || [];
   const index = Math.max(0, questions.findIndex(q => q.id === questionId));
   const question = questions[index];
