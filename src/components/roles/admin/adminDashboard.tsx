@@ -1,3 +1,4 @@
+import ReflectionTasks from "../../globalComponents/referrals/ReflectionTasks";
 import React, { useEffect, useRef, useState } from "react";
 import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { dashboardPaths, useDashboardPanel } from "src/utils/dashboardRoutes";
@@ -131,7 +132,7 @@ const AdminDashboard = () => {
                 <Route index element={!adminDto ? (
                   <LoadingWheelPanel />
                 ) : (
-                    <AdminOverviewPanel adminDto={adminDto} />
+                    <><ReflectionTasks /><AdminOverviewPanel adminDto={adminDto} /></>
                 )} />
                 <Route path={dashboardPaths.viewTeacher} element={adminDto ? <AdminTeacherPanel adminDto={adminDto} /> : <LoadingWheelPanel />} />
                 <Route path={dashboardPaths.student} element={adminDto ? (

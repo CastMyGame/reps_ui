@@ -6,13 +6,14 @@ import RetryQuestionFormat from "./ViolationContents/RetryQuestionFormat";
 import GuidedAssignment from "./GuidedAssignment";
 
 interface ViolationProps {
+  reflectionId?: string;
   assignment?: TeacherReferral | OfficeReferral;
   onDirtyChange?: (dirty: boolean) => void;
   onSaveReady?: (save?: () => Promise<boolean>) => void;
   onReturnHome?: () => void;
 }
-const ViolationPage: React.FC<ViolationProps> = ({ assignment, onDirtyChange, onSaveReady, onReturnHome }) => {
-  const id = assignment && isTeacherReferral(assignment) ? assignment.punishmentId : undefined;
+const ViolationPage: React.FC<ViolationProps> = ({ reflectionId, assignment, onDirtyChange, onSaveReady, onReturnHome }) => {
+  const id = reflectionId ?? (assignment && isTeacherReferral(assignment) ? assignment.punishmentId : undefined);
   const [view, setView] = useState<AssignmentView>();
   const [answers, setAnswers] = useState<Record<string, WorkAnswer>>({});
   const [questionId, setQuestionId] = useState<string>();
@@ -111,7 +112,7 @@ const ViolationPage: React.FC<ViolationProps> = ({ assignment, onDirtyChange, on
     return () => clearTimeout(timer);
   }, [dirty, answers, questionId, busy, error, conflicted]);
 
-  if (assignment && !id) return <p role="status">Office referrals are handled individually by the principal. No student assignment is required here.</p>;
+  if (assignment && !id) return <p role="status">Office referrals are handled individually by the principal. Check your dashboard for separate Level 4 reflections.</p>;
   if (!id) return <p>Select an assignment to begin.</p>;
   if (loading) return <p role="status">Loading your saved assignment…</p>;
   if (!view) return <div><p role="alert">{error || "Assignment unavailable. Contact your teacher."}</p><button type="button" onClick={() => setReload(value => value + 1)}>Retry loading</button></div>;
@@ -132,6 +133,7 @@ const ViolationPage: React.FC<ViolationProps> = ({ assignment, onDirtyChange, on
   const readOnly = submissionPending || conflicted || view.caseStatus !== "OPEN";
   return <div className="form-container-violation" style={{ width: "100%" }}>
     <h1>{view.work.template?.infractionName} — Level {view.work.template?.level}</h1>
+    {view.work.template?.level === 4 && <p>Your teacher or a school administrator will review your answers. They may need to share concerns to keep people safe. You can leave out private details. If you need help, ask a trusted staff member or write “I’d like to talk with someone.”</p>}
     <p role="status">{busy ? "Saving…" : dirty ? "Unsaved changes — save before leaving" : `Saved · ${view.work.state.replace(/_/g, " ").toLowerCase()}`}</p>
     {error && <p role="alert" tabIndex={-1} ref={submissionError}>{error}</p>}
     {conflicted && <button type="button" onClick={async () => {
@@ -143,7 +145,7 @@ const ViolationPage: React.FC<ViolationProps> = ({ assignment, onDirtyChange, on
     }}>Reload saved assignment</button>}
     {view.work.feedback && <p><strong>Staff feedback:</strong> {view.work.feedback}</p>}
     {view.work.state === "SUBMITTED" && <p role="status">Assignment submitted. Your work is saved and awaiting staff review.</p>}
-    {view.work.state === "COMPLETED" && view.caseStatus === "CLOSED" && <p role="status">Assignment complete. The referral is closed.</p>}
+    {view.work.state === "COMPLETED" && view.caseStatus === "CLOSED" && <p role="status">{view.work.template?.level === 4 ? "Reflection approved. The office handles the referral separately." : "Assignment complete. The referral is closed."}</p>}
     {question && <form onSubmit={event => { event.preventDefault(); void save("submit"); }}>
       <label>Question <select aria-label="Question" value={question.id} disabled={readOnly || busy} onChange={event => {
         edit.current++; setQuestionId(event.target.value); setDirty(true);
@@ -153,7 +155,7 @@ const ViolationPage: React.FC<ViolationProps> = ({ assignment, onDirtyChange, on
       {question.passageReferences?.map((reference, index) => <p key={index}>{reference}</p>)}
       <label htmlFor={`answer-${question.id}`}>{question.prompt}{question.required ? " *" : ""}</label>
       {question.type === "EXPLORATORY_OPEN" ? <textarea id={`answer-${question.id}`} value={answer.text || ""}
-        disabled={readOnly} rows={5} style={{ width: "100%" }} onChange={event => update({ ...answer, text: event.target.value })} />
+        disabled={readOnly} rows={7} style={{ width: "100%", boxSizing: "border-box", fontSize: "1rem", padding: 12 }} onChange={event => update({ ...answer, text: event.target.value })} />
         : <fieldset disabled={readOnly}><legend>{question.prompt}</legend>{question.options?.map(option => <label key={option.id} style={{ display: "block" }}>
           <input type={question.selectionMode === "MULTIPLE" ? "checkbox" : "radio"} name={`answer-${question.id}`}
             checked={(answer.optionIds || []).includes(option.id)} onChange={event => update({ ...answer, optionIds:

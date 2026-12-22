@@ -1,3 +1,4 @@
+import ReflectionTasks from "../../globalComponents/referrals/ReflectionTasks";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Drawer from "@mui/material/Drawer";
 import NotificationBar from "src/components/notification-bar/NotificationBar";
@@ -113,7 +114,8 @@ const StudentDashboard = () => {
             >
               <div className="student-overview-first">
                 <Card variant="outlined">
-                  <ShoutOutWidget listOfPunishments={punishments} />
+                  <ReflectionTasks student />
+          <ShoutOutWidget listOfPunishments={punishments} />
                 </Card>
               </div>
               <div className="student-overview-second">

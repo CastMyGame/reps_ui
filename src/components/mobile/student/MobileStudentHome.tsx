@@ -1,3 +1,4 @@
+import ReflectionTasks from "../../globalComponents/referrals/ReflectionTasks";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AssignmentRoundedIcon from "@mui/icons-material/AssignmentRounded";
@@ -17,6 +18,7 @@ type StudentOverview = {
 };
 
 const MobileStudentHome = () => {
+  const [reflections, setReflections] = useState(0);
   const navigate = useNavigate();
   const [overview, setOverview] = useState<StudentOverview>({});
   const [loading, setLoading] = useState(true);
@@ -53,12 +55,13 @@ const MobileStudentHome = () => {
     <section className="mobile-student-content" aria-busy={loading}>
       <p className="mobile-student-eyebrow">Your school day</p>
       <h2>Hi, {firstName}</h2>
+      <ReflectionTasks student onCount={setReflections} />
       <p className="mobile-student-intro">Keep track of the work that needs your attention.</p>
       <EmailCapabilityIndicator />
       {loading ? <div className="mobile-student-loading"><CircularProgress size={26} /> Loading assignments</div> : error ? <p className="mobile-student-error" role="alert">{error}</p> : <>
-        <section className="mobile-student-stats"><div><AssignmentRoundedIcon /><strong>{assignments.length}</strong><span>to complete</span></div><div><CheckCircleRoundedIcon /><strong>—</strong><span>completed</span></div></section>
-        <section className="mobile-student-section" aria-labelledby="student-assignments"><h3 id="student-assignments">Assignments to complete</h3>{overview.officeReferrals?.some(r => r.status !== "CLOSED") && <p>Office referrals are handled by the principal. They do not require a student assignment.</p>}
-          {assignments.length === 0 ? <div className="mobile-student-empty"><CheckCircleRoundedIcon /><strong>You’re all caught up</strong><span>No open assignments right now.</span></div> : <div className="mobile-student-list">{assignments.map((item) => <article key={item.punishmentId}><div><strong>{item.infractionName}</strong><p>{item.infractionDescription?.[0] || "Review this assignment with your teacher."}</p><small>{item.status === "PENDING" ? "Waiting for teacher approval" : "Ready to start"}</small></div><button type="button" disabled={item.status === "PENDING"} onClick={() => {
+        <section className="mobile-student-stats"><div><AssignmentRoundedIcon /><strong>{assignments.length + reflections}</strong><span>to complete</span></div><div><CheckCircleRoundedIcon /><strong>—</strong><span>completed</span></div></section>
+        <section className="mobile-student-section" aria-labelledby="student-assignments"><h3 id="student-assignments">Assignments to complete</h3>{overview.officeReferrals?.some(r => r.status !== "CLOSED") && <p>Office referrals are handled by the principal. Check Level 4 reflections separately.</p>}
+          {assignments.length === 0 ? <div className="mobile-student-empty"><CheckCircleRoundedIcon /><strong>{reflections ? 'See your reflections above' : 'You’re all caught up'}</strong></div> : <div className="mobile-student-list">{assignments.map((item) => <article key={item.punishmentId}><div><strong>{item.infractionName}</strong><p>{item.infractionDescription?.[0] || "Review this assignment with your teacher."}</p><small>{item.status === "PENDING" ? "Waiting for teacher approval" : "Ready to start"}</small></div><button type="button" disabled={item.status === "PENDING"} onClick={() => {
             if (item.assignmentWork?.template?.guidedFormatVersion) setSelected(item);
             else navigate("/dashboard/student");
           }}>{item.status === "PENDING" ? "Pending" : "Open"}</button></article>)}</div>}

@@ -11,8 +11,7 @@ import {
 import { dateCreateFormat } from "../../../helperComponents/helperComponents";
 import DeleteForeverIcon from "@mui/icons-material/DeleteForever";
 import CheckBoxIcon from "@mui/icons-material/CheckBox";
-import { baseUrl } from "src/utils/jsonData";
-import axios from "axios";
+import { api } from "src/utils/api/http";
 import { OfficeReferral } from "src/types/responses";
 
 interface OfficeReferralProps {
@@ -28,11 +27,11 @@ interface ModalState {
 
 const OfficeReferrals: React.FC<OfficeReferralProps> = ({ data }) => {
   const canClose = sessionStorage.getItem("role") === "ADMIN";
-  const [, setUpdatePage] = useState(false);
+  const [closedIds, setClosedIds] = useState<string[]>([]);
   const [deletePayload, setDeletePayload] = useState<OfficeReferral | null>(
     null
   );
-  const [, setToast] = useState({ visible: false, message: "" });
+  const [notice, setNotice] = useState("");
   const [textareaValue, setTextareaValue] = useState("");
   const [barOpen, setBarOpen] = useState(true);
 
@@ -53,39 +52,22 @@ const OfficeReferrals: React.FC<OfficeReferralProps> = ({ data }) => {
 
   const hasScroll = data?.length > 2;
 
-  const headers = {
-    Authorization: "Bearer " + sessionStorage.getItem("Authorization"),
-  };
-
-  const handleUpdatePage = () => {
-    setTimeout(() => {
-      setUpdatePage((prev) => !prev);
-    }, 500);
-  };
-
-  const handleClosePunishment = (id: string, description: string) => {
-    const payload = { id: id, comment: description };
-
-    const url = `${baseUrl}/officeReferral/v1/closeId`;
-    axios
-      .post(url, payload, { headers })
-      .then((response) => {
-        handleUpdatePage();
-        setToast({ visible: true, message: "Referral closed. Notification status is tracked separately." });
-        setOpenModal({
-          display: false,
-          message: "",
-          buttonType: "",
-          data: null,
-        });
-      })
-      .catch((error) => {
-        console.error(error);
-        setToast({
-          visible: true,
-          message: "Failed to close referral. Please try again.",
-        });
-      });
+  const [closing, setClosing] = useState(false);
+  const handleClosePunishment = async (id: string, description: string) => {
+    if (closing) return;
+    setClosing(true);
+    try {
+      await api.post("/officeReferral/v1/closeId", { id, comment: description });
+      setClosedIds(previous => [...previous, id]);
+      setTextareaValue("");
+      setOpenModal({ display: false, message: "", buttonType: "", data: null });
+      setNotice("Office referral closed. Any reflection still requires a separate review.");
+      window.dispatchEvent(new Event("reps:office-closed"));
+    } catch {
+      setNotice("Could not close this office referral. Please try again.");
+    } finally {
+      setClosing(false);
+    }
   };
 
   const handleTextareaChange = (
@@ -125,6 +107,7 @@ const OfficeReferrals: React.FC<OfficeReferralProps> = ({ data }) => {
     </div>
   ) : (
     <>
+      {notice && <p role="status">{notice}</p>}
       <div className="bar-container open">
         <div className="bar-content">
           <span
@@ -202,7 +185,7 @@ const OfficeReferrals: React.FC<OfficeReferralProps> = ({ data }) => {
           <TableBody>
             {data?.length > 0 ? (
               data
-                ?.filter((x: OfficeReferral) => x.status !== "CLOSED")
+                ?.filter((x: OfficeReferral) => x.status !== "CLOSED" && !closedIds.includes(x.officeReferralId))
                 .map((x, key) => (
                   <TableRow key={key.valueOf()}>
                     <TableCell
@@ -276,6 +259,7 @@ const OfficeReferrals: React.FC<OfficeReferralProps> = ({ data }) => {
                             backgroundColor: "green",
                           }}
                           onClick={() => {
+                            setNotice("");
                             setOpenModal({
                               display: true,
                               message:
@@ -426,7 +410,7 @@ const OfficeReferrals: React.FC<OfficeReferralProps> = ({ data }) => {
               </button>
 
               <button
-                disabled={!canClose || textareaValue.length === 0}
+                disabled={closing || !canClose || !textareaValue.trim()}
                 style={{
                   backgroundColor: textareaValue === "" ? "grey" : "green",
                 }}

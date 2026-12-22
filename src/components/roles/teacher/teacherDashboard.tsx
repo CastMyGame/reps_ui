@@ -1,3 +1,4 @@
+import ReflectionTasks from "../../globalComponents/referrals/ReflectionTasks";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Drawer from "@mui/material/Drawer";
 import CreatePunishmentPanel from "src/components/globalComponents/referrals/createPunishmentPanel";
@@ -204,6 +205,7 @@ const TeacherDashboard = () => {
               </button>
             </aside>
           )}
+          <ReflectionTasks />
           <TeacherOverviewPanel
             setPanelName={setPanelName}
             data={data}
