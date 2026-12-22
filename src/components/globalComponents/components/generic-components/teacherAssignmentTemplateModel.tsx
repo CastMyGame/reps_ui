@@ -36,7 +36,7 @@ export const TeacherAssignmentTemplatesPanel = () => {
   }, [teacher]);
 
   const own = (template: AssignmentTemplate) => teacher.toLowerCase() === template.createdByUserId?.toLowerCase();
-  async function useDefault(template: AssignmentTemplate) {
+  async function handleSetDefault(template: AssignmentTemplate) {
     setBusy(true); setError(""); setMessage("");
     try {
       const binding = await setTeacherDefaultBinding({teacherEmail: teacher, assignmentTemplateId: template.id, infractionName: template.infractionName, level: template.level});
@@ -90,7 +90,7 @@ export const TeacherAssignmentTemplatesPanel = () => {
                 {canCustomize && own(template) && !template.createdBySystem && <button type="button" onClick={() => { setPreview(undefined); setEditor({ source: template }); }}>Edit</button>}
                 {canCustomize && template.level >= 1 && template.level <= 3 && !template.createdBySystem &&
                   <button type="button" disabled={busy || bindings.some(binding => binding.assignmentTemplateId === template.id)}
-                    onClick={() => void useDefault(template)}>Use as my default</button>}
+                    onClick={() => void handleSetDefault(template)}>Use as my default</button>}
               </div>
             </article>)}
           </div>;
