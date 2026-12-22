@@ -35,6 +35,11 @@ function formatFor(template?: AssignmentTemplate): Format {
   return template.completionPolicy === "STAFF_REVIEW" || template.questions?.some(q => q.type !== "READING_MC") ? "review" : "copy";
 }
 
+export function assignmentFormatLabel(template: AssignmentTemplate): string {
+  const format = formatFor(template);
+  return format === "guided" ? "Guided automated" : format === "copy" ? "Automated copy-text" : "Teacher reviewed";
+}
+
 function empty(format: Format): Pick<AssignmentTemplateCreatePayload, "questions" | "learningObjectives"> {
   if (format === "guided") return {questions: [], learningObjectives: Array.from({length: 5}, objective)};
   const item = question(format === "review" ? "EXPLORATORY_OPEN" : "READING_MC");
@@ -105,7 +110,7 @@ export function TemplateEditorInline({source, copy, catalog, onCancel, onSaved}:
   source?: AssignmentTemplate; copy?: boolean; catalog: CatalogEntry[]; onCancel: () => void; onSaved: (saved: AssignmentTemplate) => void;
 }) {
   const [format, setFormat] = useState<Format>(formatFor(source));
-  const legacyGuided = source?.guidedFormatVersion === 1 && !copy;
+  const legacyGuided = format === "guided" && source?.guidedFormatVersion === 1;
   const [draft, setDraft] = useState<AssignmentTemplateCreatePayload>(() => ({
     name: source ? `${source.name}${copy ? " (copy)" : ""}` : "", infractionName: source?.infractionName || "", level: source?.level || 1,
     createdBySystem: false, createdByUserId: "", schoolId: null, scope: "TEACHER_DEFAULT", visibility: source && !copy ? source.visibility : "PRIVATE", active: true,

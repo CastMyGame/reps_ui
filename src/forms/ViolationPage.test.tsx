@@ -63,7 +63,19 @@ test("server validation failure never displays submission success", async () => 
   render(<ViolationPage assignment={assignment} />);await screen.findByLabelText(/Describe what happened/);
   fireEvent.click(screen.getByRole("button",{name:"Submit assignment"}));
   expect(await screen.findByRole("alert")).toHaveTextContent("Complete every required question");
+  expect(screen.getByRole("alert")).toHaveFocus();
   expect(screen.queryByText(/Assignment submitted/)).not.toBeInTheDocument();
+});
+
+test("a guided template never falls back to legacy navigation when its saved question is missing", async () => {
+  const saved = fixture();
+  load.mockResolvedValue({...saved, work: {...saved.work, template: {...saved.work.template, guidedFormatVersion: 2}}});
+  render(<ViolationPage assignment={assignment} />);
+  expect(await screen.findByRole("alert")).toHaveTextContent("Your guided assignment could not load its saved question");
+  expect(screen.queryByRole("combobox", {name: "Question"})).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", {name: "Submit assignment"})).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", {name: "Reload assignment"}));
+  await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
 });
 test("a late autosave response cannot overwrite text entered while saving", async () => {
   let finish:any;change.mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve;}));

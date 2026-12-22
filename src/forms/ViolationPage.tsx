@@ -22,6 +22,8 @@ const ViolationPage: React.FC<ViolationProps> = ({ assignment, onDirtyChange, on
   const [submissionPending, setSubmissionPending] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState("");
+  const submissionError = useRef<HTMLParagraphElement>(null);
+  const focusSubmissionError = useRef(false);
   const [conflicted, setConflicted] = useState(false);
   const locked = useRef(false);
   const edit = useRef(0);
@@ -54,6 +56,13 @@ const ViolationPage: React.FC<ViolationProps> = ({ assignment, onDirtyChange, on
   }, [id, draftKey, reload]);
 
   useEffect(() => {
+    if (error && focusSubmissionError.current) {
+      submissionError.current?.focus();
+      focusSubmissionError.current = false;
+    }
+  }, [error]);
+
+  useEffect(() => {
     if (!dirty || !view) return;
     try { sessionStorage.setItem(draftKey, JSON.stringify({ answers, questionId, version: view.work.version })); }
     catch { /* Server saving still works if tab storage is unavailable. */ }
@@ -76,7 +85,14 @@ const ViolationPage: React.FC<ViolationProps> = ({ assignment, onDirtyChange, on
       setView(saved); pending.current = undefined;
       if (generation === edit.current) { setDirty(false); setQuestionId(nextQuestionId); try { sessionStorage.removeItem(draftKey); } catch { /* Saved server state remains authoritative. */ } }
       return generation === edit.current;
-    } catch (e: any) { if (mounted.current && activeCase.current === id) { setError(assignmentError(e)); if (e?.response?.status === 409) setConflicted(true); } return false; }
+    } catch (e: any) {
+      if (mounted.current && activeCase.current === id) {
+        focusSubmissionError.current = operation === "submit";
+        setError(assignmentError(e));
+        if (e?.response?.status === 409) setConflicted(true);
+      }
+      return false;
+    }
     finally { if (activeCase.current === id) { locked.current = false; if (mounted.current) { setBusy(false); setSubmissionPending(false); } } }
   };
   const update = (value: WorkAnswer) => {
@@ -105,6 +121,10 @@ const ViolationPage: React.FC<ViolationProps> = ({ assignment, onDirtyChange, on
     <button type="button" onClick={onReturnHome ?? (() => window.location.assign("/dashboard/student"))}>Return to Home</button>
   </div>;
   if (view.guided) return <GuidedAssignment key={id} initial={view} onReturnHome={onReturnHome} />;
+  if (view.work.template?.guidedFormatVersion != null) return <div role="alert">
+    Your guided assignment could not load its saved question. Reload it or contact your teacher if the problem continues.
+    <button type="button" onClick={() => setReload(value => value + 1)}>Reload assignment</button>
+  </div>;
   const questions = view.work.template?.questions || [];
   const index = Math.max(0, questions.findIndex(q => q.id === questionId));
   const question = questions[index];
@@ -113,7 +133,7 @@ const ViolationPage: React.FC<ViolationProps> = ({ assignment, onDirtyChange, on
   return <div className="form-container-violation" style={{ width: "100%" }}>
     <h1>{view.work.template?.infractionName} — Level {view.work.template?.level}</h1>
     <p role="status">{busy ? "Saving…" : dirty ? "Unsaved changes — save before leaving" : `Saved · ${view.work.state.replace(/_/g, " ").toLowerCase()}`}</p>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert" tabIndex={-1} ref={submissionError}>{error}</p>}
     {conflicted && <button type="button" onClick={async () => {
       if (!window.confirm("Replace this tab's unsaved draft with the current saved assignment? Review your draft before continuing.")) return;
       try { const saved = await loadAssignment(id); setView(saved); setAnswers(saved.work.answers || {});

@@ -3,7 +3,7 @@ import { AssignmentTemplate, AssignmentTemplateBinding } from "src/types/assignm
 import { canCustomizeAssignments, clearTeacherDefaultBinding, getTeacherBindings, listAssignmentTemplates, setTeacherDefaultBinding } from "src/utils/api/assignmentApi";
 import { api } from "src/utils/api/http";
 import { assignmentError } from "src/utils/api/assignmentLifecycle";
-import { CatalogEntry, TemplateEditorInline, TemplatePreview } from "./templateEditorInline";
+import { assignmentFormatLabel, CatalogEntry, TemplateEditorInline, TemplatePreview } from "./templateEditorInline";
 import "./teacherAssignmentTemplates.css";
 
 export const TeacherAssignmentTemplatesPanel = () => {
@@ -83,7 +83,7 @@ export const TeacherAssignmentTemplatesPanel = () => {
             `${template.name} ${template.infractionName}`.toLowerCase().includes(search.trim().toLowerCase()));
           return <div key={group.title}><h3>{group.title}</h3>
             {rows.length === 0 ? <p>No matching assignments.</p> : rows.map(template => <article className="teacher-template-row" key={template.id}>
-              <div><h4>{template.name}</h4><p>{template.infractionName} · Level {template.level}</p></div>
+              <div><h4>{template.name}</h4><p>{template.infractionName} · Level {template.level} · {assignmentFormatLabel(template)}</p></div>
               <div className="teacher-template-actions">
                 <button type="button" onClick={() => setPreview(template)}>Preview</button>
                 {canCustomize && <button type="button" onClick={() => { setPreview(undefined); setEditor({ source: template, copy: true }); }}>Duplicate</button>}

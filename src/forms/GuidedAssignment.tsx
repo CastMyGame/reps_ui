@@ -47,9 +47,14 @@ export default function GuidedAssignment({ initial, onReturnHome }: { initial: A
     } catch (failure: any) {
       if (failure?.response?.status === 409) {
         try {
-          update(await loadAssignment(current.caseId));
+          const saved = await loadAssignment(current.caseId);
+          update(saved);
           pending.current = undefined;
-          if (mounted.current) setError("");
+          if (mounted.current) {
+            const advanced = saved.caseStatus !== current.caseStatus || saved.guided?.attempt !== guided.attempt
+              || saved.guided?.step !== guided.step || saved.guided?.questionId !== guided.questionId;
+            setError(interactive && !advanced ? "Your answer or action could not be saved. The latest question is shown. Please try again." : "");
+          }
         } catch (reloadError) {
           if (mounted.current) setError(assignmentError(reloadError));
         }
