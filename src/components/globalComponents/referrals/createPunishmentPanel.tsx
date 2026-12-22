@@ -1,6 +1,7 @@
 import { awardValidation, committedAwardBalance, currencyFailure } from "../../../utils/currency";
 import React, { useRef, useState, useEffect } from "react";
 import { referralCreationFailure, referralCreationWarning } from "../../../utils/referralSubmission";
+import { canCustomizeAssignments } from "../../../utils/api/assignmentApi";
 import axios from "axios";
 import { baseUrl } from "../../../utils/jsonData";
 import Button from "@mui/material/Button";
@@ -108,9 +109,11 @@ const CreatePunishmentPanel: React.FC<CreatePunishmentProps> = ({
   useEffect(() => {
     let active = true;
     const headers = {Authorization: "Bearer " + sessionStorage.getItem("Authorization")};
-    axios.get<{infractionName: string; infractionLevel: string}[]>(`${baseUrl}/infraction/v1/all`, {headers})
+    canCustomizeAssignments().then(enabled => active && enabled
+      ? axios.get<{infractionName: string; infractionLevel: string}[]>(`${baseUrl}/infraction/v1/all`, {headers})
+      : undefined)
       .then(response => {
-        if (!active || !Array.isArray(response.data)) return;
+        if (!active || !response || !Array.isArray(response.data)) return;
         const reserved = ["Office Referral", "Teacher Guidance Referral", "Student Guidance Referral"];
         setCatalogReferrals(Array.from(new Set(response.data.filter(item => String(item.infractionLevel) === "1"
           && item.infractionName && !reserved.includes(item.infractionName)).map(item => item.infractionName))).sort());

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { AssignmentTemplate, AssignmentTemplateBinding } from "src/types/assignments";
-import { clearTeacherDefaultBinding, getTeacherBindings, listAssignmentTemplates, setTeacherDefaultBinding } from "src/utils/api/assignmentApi";
+import { canCustomizeAssignments, clearTeacherDefaultBinding, getTeacherBindings, listAssignmentTemplates, setTeacherDefaultBinding } from "src/utils/api/assignmentApi";
 import { api } from "src/utils/api/http";
 import { assignmentError } from "src/utils/api/assignmentLifecycle";
 import { CatalogEntry, TemplateEditorInline, TemplatePreview } from "./templateEditorInline";
@@ -18,12 +18,18 @@ export const TeacherAssignmentTemplatesPanel = () => {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [canCustomize, setCanCustomize] = useState(false);
 
   useEffect(() => {
     let active = true;
-    Promise.all([listAssignmentTemplates(), getTeacherBindings(teacher), api.get<CatalogEntry[]>("/infraction/v1/all")])
-      .then(([library, defaults, infractions]) => {
-        if (active) { setTemplates(library); setBindings(defaults); setCatalog(infractions.data); }
+    Promise.all([listAssignmentTemplates(), canCustomizeAssignments().catch(() => false)])
+      .then(async ([library, enabled]) => {
+        if (!active) return;
+        setTemplates(library);
+        setCanCustomize(enabled);
+        if (!enabled) return;
+        const [defaults, infractions] = await Promise.all([getTeacherBindings(teacher), api.get<CatalogEntry[]>("/infraction/v1/all")]);
+        if (active) { setBindings(defaults); setCatalog(infractions.data); }
       }).catch(error => { if (active) setError(assignmentError(error)); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -55,24 +61,24 @@ export const TeacherAssignmentTemplatesPanel = () => {
     {error && <p role="alert">{error}</p>}
     {message && <p role="status">{message}</p>}
     {loading ? <p role="status">Loading assignment library…</p> : <>
-      {editor ? <TemplateEditorInline source={editor.source} copy={editor.copy} catalog={catalog} onCancel={() => setEditor(undefined)}
+      {canCustomize && (editor ? <TemplateEditorInline source={editor.source} copy={editor.copy} catalog={catalog} onCancel={() => setEditor(undefined)}
         onSaved={saved => {
           setTemplates(previous => [...previous.filter(template => template.id !== saved.id), saved]);
           setEditor(undefined); setMessage(`Saved ${saved.name}.`);
-        }} /> : <button type="button" onClick={() => { setEditor({}); setPreview(undefined); setMessage(""); }}>Create assignment</button>}
+        }} /> : <button type="button" onClick={() => { setEditor({}); setPreview(undefined); setMessage(""); }}>Create assignment</button>)}
       {preview && <div className="teacher-template-preview"><TemplatePreview template={preview} /><button type="button" onClick={() => setPreview(undefined)}>Close preview</button></div>}
       {!editor && <>
-        <h3>My default overrides</h3>
+        {canCustomize && <><h3>My default overrides</h3>
         {bindings.length === 0 ? <p>School or REPS defaults apply.</p> : <ul>{bindings.map(binding => <li key={binding.id}>
           {binding.infractionName} · Level {binding.level} · {templates.find(template => template.id === binding.assignmentTemplateId)?.name || "Current template"}{" "}
           <button type="button" disabled={busy} onClick={() => void removeDefault(binding)}>Remove override</button>
-        </li>)}</ul>}
+        </li>)}</ul>}</>}
         <label>Search assignments<input value={search} onChange={event => setSearch(event.target.value)} /></label>
         {[
           { title: "REPS defaults", matches: (template: AssignmentTemplate) => template.createdBySystem },
           { title: "My assignments", matches: own },
           { title: "School and shared assignments", matches: (template: AssignmentTemplate) => !template.createdBySystem && !own(template) },
-        ].map(group => {
+        ].slice(0, canCustomize ? 3 : 1).map(group => {
           const rows = templates.filter(template => template.active !== false && group.matches(template) &&
             `${template.name} ${template.infractionName}`.toLowerCase().includes(search.trim().toLowerCase()));
           return <div key={group.title}><h3>{group.title}</h3>
@@ -80,9 +86,9 @@ export const TeacherAssignmentTemplatesPanel = () => {
               <div><h4>{template.name}</h4><p>{template.infractionName} · Level {template.level}</p></div>
               <div className="teacher-template-actions">
                 <button type="button" onClick={() => setPreview(template)}>Preview</button>
-                <button type="button" onClick={() => { setPreview(undefined); setEditor({ source: template, copy: true }); }}>Duplicate</button>
-                {own(template) && !template.createdBySystem && <button type="button" onClick={() => { setPreview(undefined); setEditor({ source: template }); }}>Edit</button>}
-                {template.level >= 1 && template.level <= 3 && !template.createdBySystem &&
+                {canCustomize && <button type="button" onClick={() => { setPreview(undefined); setEditor({ source: template, copy: true }); }}>Duplicate</button>}
+                {canCustomize && own(template) && !template.createdBySystem && <button type="button" onClick={() => { setPreview(undefined); setEditor({ source: template }); }}>Edit</button>}
+                {canCustomize && template.level >= 1 && template.level <= 3 && !template.createdBySystem &&
                   <button type="button" disabled={busy || bindings.some(binding => binding.assignmentTemplateId === template.id)}
                     onClick={() => void useDefault(template)}>Use as my default</button>}
               </div>

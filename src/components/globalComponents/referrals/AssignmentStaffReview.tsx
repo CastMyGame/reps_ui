@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AssignmentTemplate } from "../../../types/assignments";
 import { api } from "../../../utils/api/http";
+import { canCustomizeAssignments } from "../../../utils/api/assignmentApi";
 import { AssignmentView, WorkCommand, assignmentError, changeAssignment, loadAssignment } from "../../../utils/api/assignmentLifecycle";
 
 export default function AssignmentStaffReview({ id, onClose, onSaved }: { id: string; onClose: () => void; onSaved: () => void }) {
@@ -21,7 +22,9 @@ export default function AssignmentStaffReview({ id, onClose, onSaved }: { id: st
   useEffect(() => {
     let active = true;
     loadAssignment(id).then(v => { if (active) { setView(v); setFeedback(v.work.feedback || ""); } }).catch(e => { if(active) setError(assignmentError(e)); }).finally(() => { if(active) setLoading(false); });
-    api.get("/assignments/v1/templates").then(r => { if(active) setTemplates(r.data); }).catch(() => { if(active) setCatalogError("Template catalog could not be loaded. Close and reopen this panel to retry."); });
+    Promise.all([api.get<AssignmentTemplate[]>("/assignments/v1/templates"), canCustomizeAssignments().catch(() => false)])
+      .then(([r, enabled]) => { if(active) setTemplates(enabled ? r.data : r.data.filter(t => t.createdBySystem && !t.createdByUserId && !t.schoolId)); })
+      .catch(() => { if(active) setCatalogError("Template catalog could not be loaded. Close and reopen this panel to retry."); });
     return () => { active = false; };
   }, [id]);
   const change = async (operation: string, details: Partial<WorkCommand>) => {

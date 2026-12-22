@@ -57,6 +57,11 @@ export function clearTeacherDefaultBinding(payload: {
 
 // ---- templates ----
 
+export async function canCustomizeAssignments(): Promise<boolean> {
+  const capabilities = await apiGet<{ customAuthoringEnabled?: boolean }>("/assignments/v1/templates/capabilities");
+  return capabilities?.customAuthoringEnabled === true;
+}
+
 export function searchAssignmentTemplates(
   params: AssignmentTemplateSearchParams
 ): Promise<AssignmentTemplateSummaryDTO[]> {
