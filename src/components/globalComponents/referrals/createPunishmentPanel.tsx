@@ -179,8 +179,10 @@ const CreatePunishmentPanel: React.FC<CreatePunishmentProps> = ({
   };
 
   type InfractionType = (typeof infractionSelectOptions)[number]["value"];
-  const referralOptions = [...infractionSelectOptions, ...catalogReferrals
-    .filter(value => !infractionSelectOptions.some(option => option.value === value)).map(value => ({value, label: value}))];
+  // Show test-catalog entries in the visible part of the scrollable menu.
+  const supplementalOptions = catalogReferrals.filter(value => !infractionSelectOptions.some(option => option.value === value))
+    .map(value => ({ value, label: value }));
+  const referralOptions = [...supplementalOptions, ...infractionSelectOptions];
 
   const getDescription = (selectedOption: InfractionType): string => {
     return (
