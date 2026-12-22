@@ -1,10 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
+import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from "@mui/material";
 import { AssignmentTemplate } from "../../../types/assignments";
 import { api } from "../../../utils/api/http";
 import { canCustomizeAssignments } from "../../../utils/api/assignmentApi";
 import { AssignmentView, WorkCommand, assignmentError, changeAssignment, loadAssignment } from "../../../utils/api/assignmentLifecycle";
 
-export default function AssignmentStaffReview({ id, onClose, onSaved }: { id: string; onClose: () => void; onSaved: () => void }) {
+export default function AssignmentStaffReview({ id, onClose, onSaved, onResolve }: {
+  id: string; onClose: () => void; onSaved: () => void; onResolve?: () => void;
+}) {
   const [view, setView] = useState<AssignmentView>();
   const [templates, setTemplates] = useState<AssignmentTemplate[]>([]);
   const [templateId, setTemplateId] = useState("");
@@ -15,8 +18,6 @@ export default function AssignmentStaffReview({ id, onClose, onSaved }: { id: st
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [catalogError, setCatalogError] = useState("");
-  const [resolutionReason, setResolutionReason] = useState("");
-  const [resolutionConfirmed, setResolutionConfirmed] = useState(false);
   const lock = useRef(false);
   const pending = useRef<{ key: string; command: WorkCommand }>();
   useEffect(() => {
@@ -35,15 +36,14 @@ export default function AssignmentStaffReview({ id, onClose, onSaved }: { id: st
     if (pending.current?.key !== key) pending.current = { key, command: { version: view.work.version, actionId: crypto.randomUUID(), ...details } };
       const saved = await changeAssignment(id, operation, pending.current.command);
       setView(saved); pending.current = undefined;
-      setMessage(operation === "resolve" ? "Restorative resolution recorded. The referral is closed."
-        : operation === "bind" ? "Assignment attached. Existing case history was preserved." : "Review saved. Notification delivery is tracked separately.");
+      setMessage(operation === "bind" ? "Assignment attached. Existing case history was preserved." : "Review saved. Notification delivery is tracked separately.");
       onSaved();
     } catch (e) { setError(assignmentError(e)); }
     finally { lock.current = false; setBusy(false); }
   };
-  return <div className="modal-overlay"><section role="dialog" aria-modal="true" aria-label="Assignment work and review" className="modal-content" style={{ maxHeight: "90vh", overflow: "auto" }}>
-    <h2>Assignment work and review</h2>
-    <button type="button" onClick={onClose} disabled={busy}>Close</button>
+  return <Dialog open onClose={() => { if (!lock.current) onClose(); }} aria-labelledby="assignment-staff-review-title" fullWidth maxWidth="sm">
+    <DialogTitle id="assignment-staff-review-title">Assignment work and review</DialogTitle>
+    <DialogContent dividers>
     {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
     {!view ? <p>{loading ? "Loading saved work…" : "Saved work could not be loaded. Close and reopen this panel to retry."}</p> : <>
       <p>Assignment: {view.work.state.replace(/_/g, " ")} · Case: {view.caseStatus}</p>
@@ -54,13 +54,7 @@ export default function AssignmentStaffReview({ id, onClose, onSaved }: { id: st
       {!view.available && <p role="alert">Assignment unavailable. {view.work.unavailableReason}</p>}
       {view.work.restorativeResolution && <p>Resolved through restorative conversation by {view.work.restorativeResolution.teacherEmail}
         {" · "}{new Date(view.work.restorativeResolution.resolvedAt).toLocaleString()}. {view.work.restorativeResolution.reason}</p>}
-      {view.canResolveRestoratively && <fieldset>
-        <legend>Restorative conversation</legend>
-        <label>Resolution reason<textarea value={resolutionReason} onChange={e => setResolutionReason(e.target.value)} disabled={busy} maxLength={2000} /></label>
-        <label><input type="checkbox" checked={resolutionConfirmed} onChange={e => setResolutionConfirmed(e.target.checked)} disabled={busy} /> I held a restorative conversation and confirm closing this referral.</label>
-        <button type="button" disabled={busy || !resolutionConfirmed || !resolutionReason.trim()}
-          onClick={() => void change("resolve", { feedback: resolutionReason, confirmResolution: true })}>Resolve through restorative conversation</button>
-      </fieldset>}
+      {view.canResolveRestoratively && onResolve && <Button type="button" disabled={busy} onClick={onResolve}>Resolve through restorative conversation</Button>}
       {view.work.template?.questions?.map(q => <article key={q.id}><h4>{q.prompt}</h4><p>{view.work.answers[q.id]?.text ||
         view.work.answers[q.id]?.optionIds?.map(id => q.options?.find(o => o.id === id)?.label || id).join(", ") || "No answer saved"}</p>
         {view.work.answers[q.id]?.retryText && <p>Retry: {view.work.answers[q.id].retryText}</p>}</article>)}
@@ -84,5 +78,7 @@ export default function AssignmentStaffReview({ id, onClose, onSaved }: { id: st
         <button type="button" disabled={busy || !templateId || !confirmed || ((view.recoveryRequired || view.caseStatus === "PENDING") && !feedback.trim())} onClick={() => void change("bind", { templateId, confirmRestart: true, feedback })}>Attach assignment</button>
       </>}
     </>}
-  </section></div>;
+    </DialogContent>
+    <DialogActions><Button type="button" onClick={onClose} disabled={busy}>Close</Button></DialogActions>
+  </Dialog>;
 }

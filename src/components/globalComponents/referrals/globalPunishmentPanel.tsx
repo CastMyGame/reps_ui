@@ -25,6 +25,8 @@ import { dateCreateFormat } from "../../../helperComponents/helperComponents";
 import LoadingWheelPanel from "../../roles/student/LoadingWheelPanel";
 import { PunishmentDto, TeacherReferral } from "src/types/responses";
 import AssignmentStaffReview from "./AssignmentStaffReview";
+import RestorativeResolutionDialog from "./RestorativeResolutionDialog";
+import { assignmentError } from "../../../utils/api/assignmentLifecycle";
 
 const Alert = React.forwardRef<
   HTMLDivElement,
@@ -41,6 +43,8 @@ const GlobalPunishmentPanel: React.FC<GlobalPunishmentProps> = ({
   roleType,
 }) => {
   const [assignmentCase, setAssignmentCase] = useState("");
+  const [resolutionCase, setResolutionCase] = useState("");
+  const [closeError, setCloseError] = useState("");
   const [listOfPunishments, setListOfPunishments] = useState<PunishmentDto[]>(
     []
   );
@@ -208,7 +212,7 @@ const GlobalPunishmentPanel: React.FC<GlobalPunishmentProps> = ({
   };
 
   const handleClosePunishment = (obj: PunishmentDto) => {
-    if (obj.punishment.assignmentWork) { setOpenModal(previous => ({ ...previous, display: false })); setAssignmentCase(obj.punishment.punishmentId); return; }
+    setCloseError("");
     setLoadingPunishmentId({
       id: obj.punishment.punishmentId,
       buttonType: "close",
@@ -216,19 +220,19 @@ const GlobalPunishmentPanel: React.FC<GlobalPunishmentProps> = ({
     const url = `${baseUrl}/punish/v1/close/${obj.punishment.punishmentId}`;
     axios
       .post(url, [textareaValue], { headers }) // Pass the headers option with the JWT token
-      .then(function (response) {
+      .then(function () {
         setToast({ visible: true, message: "Your Referral was closed" });
+        setOpenModal({ display: false, message: "", buttonType: "" });
+        setTextareaValue("");
         fetchPunishments();
       })
       .catch(function (error) {
-        console.error(error);
+        setCloseError(error?.response?.status === 409
+          ? "This referral requires assignment or office review. Close this window and check the referral status."
+          : assignmentError(error));
       })
       .finally(() => {
-        setOpenModal({ display: false, message: "", buttonType: "" });
-        setTimeout(() => {
-          setToast({ visible: false, message: "" });
-          setLoadingPunishmentId({ id: null, buttonType: "" });
-        }, 1000);
+        setLoadingPunishmentId({ id: null, buttonType: "" });
       });
   };
 
@@ -261,8 +265,20 @@ const GlobalPunishmentPanel: React.FC<GlobalPunishmentProps> = ({
 
   return (
     <>
-      {assignmentCase && <AssignmentStaffReview id={assignmentCase} onClose={() => setAssignmentCase("")} onSaved={() => {
+      {assignmentCase && <AssignmentStaffReview id={assignmentCase} onClose={() => setAssignmentCase("")} onResolve={() => {
+        setResolutionCase(assignmentCase);
+        setAssignmentCase("");
+      }} onSaved={() => {
         setToast({ visible: true, message: "Assignment change saved" });
+        void fetchPunishments();
+      }} />}
+      {resolutionCase && <RestorativeResolutionDialog key={resolutionCase} id={resolutionCase} onClose={() => setResolutionCase("")} onResolved={saved => {
+        setResolutionCase("");
+        setListOfPunishments(previous => previous.map(row => row.punishment.punishmentId !== saved.caseId ? row : {
+          ...row, punishment: { ...row.punishment, status: saved.caseStatus, assignmentWork: saved.work },
+        }));
+        setFilter("CLOSED");
+        setToast({ visible: true, message: "Restorative resolution recorded. The referral is closed." });
         void fetchPunishments();
       }} />}
       {openModal.display && (
@@ -274,6 +290,7 @@ const GlobalPunishmentPanel: React.FC<GlobalPunishmentProps> = ({
               </h3>
             </div>
             <div className="modal-body">
+              {closeError && <p role="alert">{closeError}</p>}
               <textarea
                 value={textareaValue} // Set the value of the textarea to the state variable
                 onChange={handleTextareaChange} // Handle changes to the textarea
@@ -285,9 +302,11 @@ const GlobalPunishmentPanel: React.FC<GlobalPunishmentProps> = ({
             <div className="modal-buttons">
               <button
                 style={{ backgroundColor: "red" }}
+                disabled={loadingPunishmentId.buttonType === "close"}
                 onClick={() => {
                   setOpenModal({ display: false, message: "", buttonType: "" });
                   setTextareaValue("");
+                  setCloseError("");
                 }}
               >
                 Cancel
@@ -307,7 +326,7 @@ const GlobalPunishmentPanel: React.FC<GlobalPunishmentProps> = ({
               )}
               {openModal.buttonType === "close" && (
                 <button
-                  disabled={textareaValue.length === 0}
+                  disabled={!textareaValue.trim() || loadingPunishmentId.buttonType === "close"}
                   style={{
                     backgroundColor: textareaValue === "" ? "grey" : "green",
                   }}
@@ -462,6 +481,7 @@ const GlobalPunishmentPanel: React.FC<GlobalPunishmentProps> = ({
               {data.length > 0 ? (
                 data.map((x, key) => {
                   const days = calculateDaysSince(x.punishment.timeCreated);
+                  const resolution = x.punishment.assignmentWork?.restorativeResolution;
 
                   let statusClass = "tag-good";
 
@@ -538,6 +558,11 @@ const GlobalPunishmentPanel: React.FC<GlobalPunishmentProps> = ({
                         <div className={`status-tag ${statusClass}`}>
                           {x.punishment.status}
                         </div>
+                        {resolution && <div><strong>Staff resolution</strong>
+                          <div>{resolution.teacherEmail}</div>
+                          <time dateTime={resolution.resolvedAt}>{new Date(resolution.resolvedAt).toLocaleString()}</time>
+                          <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{resolution.reason}</div>
+                        </div>}
                       </TableCell>
 
                       <TableCell
@@ -568,6 +593,12 @@ const GlobalPunishmentPanel: React.FC<GlobalPunishmentProps> = ({
                                   backgroundColor: "green",
                                 }}
                                 onClick={() => {
+                                  if (x.punishment.assignmentWork || x.punishment.assignmentTemplateId) {
+                                    setResolutionCase(x.punishment.punishmentId);
+                                    return;
+                                  }
+                                  setCloseError("");
+                                  setTextareaValue("");
                                   setOpenModal({
                                     display: true,
                                     message:

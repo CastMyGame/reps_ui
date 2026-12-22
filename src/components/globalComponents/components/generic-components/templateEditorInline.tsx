@@ -187,7 +187,8 @@ export function TemplateEditorInline({source, copy, catalog, onCancel, onSaved}:
         <label>Explanation duration (seconds)<input type="number" required min={1} max={600} value={draft.explanationSeconds ?? 60} onChange={event => mutate(next => { next.explanationSeconds = Number(event.target.value); })} /></label>
         <label className="teacher-toggle"><input type="checkbox" checked={draft.randomizeGuidedAnswers !== false} onChange={event => mutate(next => { next.randomizeGuidedAnswers = event.target.checked; })} /> Randomize answer positions</label>
       </div>
-      <p>Each objective needs one primary question and a linked corrective scenario. Add alternate wording or situations that assess the same objective.</p>
+      <p>{legacyGuided ? "This guided format requires five primary questions." : "Include 1–20 learning objectives. The student receives one primary question per objective."}
+        {" Each objective needs a linked corrective scenario."}</p>
       {(draft.learningObjectives || []).map((item, index, all) => {
         const edit = (change: (objective: LearningObjective) => void) => mutate(next => change(next.learningObjectives![index]));
         return <details className="teacher-question-block" key={item.id} open={index === 0 || undefined}><summary>Objective {index + 1}{item.title && ` · ${item.title}`}</summary>
@@ -225,7 +226,7 @@ export function TemplateEditorInline({source, copy, catalog, onCancel, onSaved}:
       })}
       {!legacyGuided && (draft.learningObjectives?.length || 0) < 20 && <button type="button" onClick={() => mutate(next => {next.learningObjectives!.push(objective());})}>Add objective</button>}
     </> : <>
-      <p>{format === "copy" ? "The referral closes after all required reading questions are correct or their copy-text requirement is met." : "Submitted responses wait for teacher review."}</p>
+      <p>Include at least one question. {format === "copy" ? "The referral closes after all required reading questions are correct or their copy-text requirement is met." : "Submitted responses wait for teacher review."}</p>
       {draft.questions.map((q, index, all) => {
         const update = (change: (q: TemplateQuestion) => void) => mutate(next => change(next.questions[index]));
         return <fieldset className="teacher-question-block" key={q.id}><legend>Question {index + 1}</legend>
