@@ -1,7 +1,7 @@
 import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import GuidedAssignment from "./GuidedAssignment";
-import { AssignmentView, assignmentError, changeAssignment } from "../utils/api/assignmentLifecycle";
+import { AssignmentView, assignmentError, changeAssignment, loadAssignment } from "../utils/api/assignmentLifecycle";
 
 jest.mock("../utils/api/assignmentLifecycle");
 
@@ -26,6 +26,16 @@ beforeEach(() => {
 });
 
 afterEach(() => { jest.restoreAllMocks(); jest.useRealTimers(); });
+
+test("an unsaved guided answer reports a conflict when refreshing leaves the same question", async () => {
+  change.mockRejectedValueOnce({response: {status: 409}});
+  jest.mocked(loadAssignment).mockResolvedValueOnce(initial);
+  render(<GuidedAssignment initial={initial} />);
+  fireEvent.click(screen.getByRole("radio", {name: "Ask the teacher"}));
+  fireEvent.click(screen.getByRole("button", {name: "Submit answer"}));
+  expect(await screen.findByRole("alert")).toHaveTextContent("The latest question is shown. Please try again.");
+  expect(screen.getByRole("button", {name: "Submit answer"})).toBeEnabled();
+});
 
 test("the student can change a selection before commitment and an incorrect answer presents the corrective scenario", async () => {
   change.mockResolvedValueOnce(response({ step: "CORRECTIVE", prompt: "How can you ask for help?", context: undefined }));

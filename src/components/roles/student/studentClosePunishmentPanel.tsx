@@ -87,8 +87,8 @@ const StudentClosedPunishmentPanel: React.FC<StudentClosedProps> = ({ listOfPuni
                   <TableCell style={{ fontSize: "1.5rem" }}>
                     {x.infractionName}
                   </TableCell>
-                  <TableCell style={{ fontSize: "1.5rem" }}>
-                    {x.infractionDescription}
+                  <TableCell style={{ fontSize: "1.5rem", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                    {x.infractionDescription?.map((entry, index) => <div key={index}>{entry}</div>)}
                   </TableCell>
                   <TableCell style={{ fontSize: "1.5rem" }}>
                     {x.infractionLevel}

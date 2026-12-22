@@ -1,0 +1,24 @@
+.teacher-assignment-library { max-width: 1200px; margin: auto; padding: 24px clamp(16px, 4vw, 40px); color: #18302e; background: #fff; font-size: medium; }
+.teacher-assignment-library h2 { font-size: 1.75em; }
+.teacher-assignment-library h3 { margin-block: 1.15em 0.5em; font-size: 1.3em; }
+.teacher-assignment-library h4 { margin: 0 0 0.25em; font-size: 1.05em; }
+.teacher-assignment-library p { margin: 0.35em 0 0.7em; }
+.teacher-assignment-library label { display: grid; gap: 0.35em; margin-bottom: 0.7em; color: #18302e; font-size: inherit; }
+.teacher-assignment-library input:not([type="radio"]):not([type="checkbox"]), .teacher-assignment-library textarea, .teacher-assignment-library select {
+  box-sizing: border-box; width: 100%; min-width: 0; padding: 0.55em 0.7em; min-height: 44px; border: 1px solid #8da9a3; border-radius: 0.4em; background: white; color: #18302e; font: inherit;
+}
+.teacher-assignment-library button { max-width: 100%; min-height: 44px; padding: 0.5em 0.8em; border: 1px solid #46776e; border-radius: 0.45em; background: #fff; color: #185248; font: inherit; font-weight: 650; }
+.teacher-assignment-library button[type="submit"], .teacher-assignment-library > button { background: #185248; color: white; }
+.teacher-assignment-library button:disabled { border-color: #b2c5bf; color: #546b65; background: #edf3f1; }
+.teacher-assignment-library :focus-visible { outline: 3px solid #176659; outline-offset: 2px; }
+.teacher-template-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.6em; padding: 0.75em; border: 1px solid #cbdcd7; margin-bottom: 0.55em; border-radius: 0.5em; }
+.teacher-template-actions, .teacher-template-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; margin-block: 0.6em; }
+.teacher-template-settings > label { flex: 1 1 11em; }
+.teacher-question-block, .teacher-template-preview { box-sizing: border-box; min-width: 0; margin: 0.8em 0; padding: 0.8em; border: 1px solid #b7cbc4; border-radius: 0.55em; background: #f8fbfa; }
+.teacher-question-block summary { cursor: pointer; font-weight: 700; padding: 0.35em 0; }
+.teacher-template-editor fieldset, .teacher-template-preview fieldset { min-width: 0; padding: 0.55em; border: 1px solid #b7cbc4; }
+.teacher-template-editor legend, .teacher-template-preview legend { width: auto; padding: 0 0.25em; margin: 0; border: 0; color: inherit; font-size: 1em; font-weight: 700; }
+.teacher-assignment-library .teacher-toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45em; margin-block: 0.5em; }
+.teacher-choice-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
+.teacher-choice-row > label:first-child { flex: 1 1 13em; }
+.teacher-assignment-library [role="alert"] { color: #962b25; }

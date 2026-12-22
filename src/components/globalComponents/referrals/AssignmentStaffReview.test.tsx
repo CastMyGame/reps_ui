@@ -7,7 +7,9 @@ const load=loadAssignment as jest.Mock, change=changeAssignment as jest.Mock;
 function fixture(){return {caseId:"case",caseStatus:"PENDING",available:true,recoveryRequired:false,work:{version:2,state:"SUBMITTED",answers:{q1:{text:"Student response"}},submissions:[],template:{questions:[{id:"q1",prompt:"Reflect"}]}}};}
 beforeEach(()=>{
   jest.clearAllMocks();Object.defineProperty(window,"crypto",{configurable:true,value:{randomUUID:()=>"11111111-1111-4111-8111-111111111111"}});
-  load.mockResolvedValue(fixture());(api.get as jest.Mock).mockResolvedValue({data:[{id:"original",active:true,infractionName:"Horseplay",level:1}]});
+  load.mockResolvedValue(fixture());(api.get as jest.Mock).mockImplementation(async (url: string) => ({data: url.endsWith("capabilities")
+    ? {customAuthoringEnabled: false}
+    : [{id:"original",active:true,infractionName:"Horseplay",level:1,createdBySystem:true}, {id:"custom",active:true,name:"Custom template",infractionName:"Horseplay",level:1}]}));
   (assignmentError as jest.Mock).mockImplementation(jest.requireActual("../../../utils/api/assignmentLifecycle").assignmentError);
 });
 test("staff sees answers and must give rejection feedback",async()=>{
@@ -26,6 +28,7 @@ test("legacy recovery requires intended template, reason, and explicit staff con
   const view:any=fixture();view.available=false;view.recoveryRequired=true;view.caseStatus="OPEN";view.work={version:0,state:"UNAVAILABLE",answers:{},submissions:[],unavailableReason:"Legacy progress needs staff recovery"};load.mockResolvedValue(view);change.mockResolvedValue(view);
   render(<AssignmentStaffReview id="case" onClose={jest.fn()} onSaved={jest.fn()} />);const attach=await screen.findByRole("button",{name:"Attach assignment"});expect(attach).toBeDisabled();
   await screen.findByRole("option",{name:/Horseplay/});fireEvent.change(screen.getByLabelText("Template"),{target:{value:"original"}});
+  expect(screen.queryByRole("option",{name:/Custom template/})).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("checkbox"));expect(attach).toBeDisabled();fireEvent.change(screen.getByLabelText("Recovery explanation"),{target:{value:"Confirmed with student and teacher"}});fireEvent.click(attach);
   await waitFor(()=>expect(change).toHaveBeenCalledWith("case","bind",expect.objectContaining({templateId:"original",confirmRestart:true,feedback:"Confirmed with student and teacher"})));
   await screen.findByRole("status");

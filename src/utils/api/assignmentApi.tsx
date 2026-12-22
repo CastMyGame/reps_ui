@@ -57,6 +57,11 @@ export function clearTeacherDefaultBinding(payload: {
 
 // ---- templates ----
 
+export async function canCustomizeAssignments(): Promise<boolean> {
+  const capabilities = await apiGet<{ customAuthoringEnabled?: boolean }>("/assignments/v1/templates/capabilities");
+  return capabilities?.customAuthoringEnabled === true;
+}
+
 export function searchAssignmentTemplates(
   params: AssignmentTemplateSearchParams
 ): Promise<AssignmentTemplateSummaryDTO[]> {
@@ -76,4 +81,13 @@ export function createAssignmentTemplate(
   payload: AssignmentTemplateCreatePayload
 ): Promise<AssignmentTemplate> {
   return apiPost<AssignmentTemplate>("/assignments/v1/templates", payload);
+}
+
+export function listAssignmentTemplates(): Promise<AssignmentTemplate[]> {
+  return apiGet("/assignments/v1/templates");
+}
+
+export async function updateAssignmentTemplate(id: string, payload: AssignmentTemplateCreatePayload): Promise<AssignmentTemplate> {
+  const { data } = await api.put<AssignmentTemplate>(`/assignments/v1/templates/${encodeURIComponent(id)}`, payload);
+  return data;
 }
