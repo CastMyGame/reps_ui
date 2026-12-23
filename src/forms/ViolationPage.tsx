@@ -7,12 +7,13 @@ import GuidedAssignment from "./GuidedAssignment";
 
 interface ViolationProps {
   reflectionId?: string;
+  onReflectionSubmitted?: () => void;
   assignment?: TeacherReferral | OfficeReferral;
   onDirtyChange?: (dirty: boolean) => void;
   onSaveReady?: (save?: () => Promise<boolean>) => void;
   onReturnHome?: () => void;
 }
-const ViolationPage: React.FC<ViolationProps> = ({ reflectionId, assignment, onDirtyChange, onSaveReady, onReturnHome }) => {
+const ViolationPage: React.FC<ViolationProps> = ({ reflectionId, onReflectionSubmitted, assignment, onDirtyChange, onSaveReady, onReturnHome }) => {
   const id = reflectionId ?? (assignment && isTeacherReferral(assignment) ? assignment.punishmentId : undefined);
   const [view, setView] = useState<AssignmentView>();
   const [answers, setAnswers] = useState<Record<string, WorkAnswer>>({});
@@ -83,8 +84,15 @@ const ViolationPage: React.FC<ViolationProps> = ({ reflectionId, assignment, onD
     } };
       const saved = await changeAssignment(id, operation, pending.current.command);
       if (!mounted.current || activeCase.current !== id) return false;
+      const submittingReflection = !!reflectionId && operation === "submit";
+      if (submittingReflection && (saved?.caseId !== reflectionId || saved.work?.state !== "SUBMITTED")) {
+        focusSubmissionError.current = true;
+        setError("Submission could not be confirmed. Your answers are still here. Retry submission or ask your teacher for help.");
+        return false;
+      }
       setView(saved); pending.current = undefined;
       if (generation === edit.current) { setDirty(false); setQuestionId(nextQuestionId); try { sessionStorage.removeItem(draftKey); } catch { /* Saved server state remains authoritative. */ } }
+      if (submittingReflection && generation === edit.current) onReflectionSubmitted?.();
       return generation === edit.current;
     } catch (e: any) {
       if (mounted.current && activeCase.current === id) {
