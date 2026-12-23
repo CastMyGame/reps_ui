@@ -64,3 +64,14 @@ test("authorization failure never exposes a close action", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("could not be loaded");
   expect(screen.queryByRole("button", {name:"Close Referral"})).toBeNull();
 });
+
+test("allows incident inspection and reflection review while closure is blocked", async () => {
+  (api.get as jest.Mock).mockResolvedValue({data: {status:"OPEN", incident:"Incident before approval",
+    reflectionCaseId:"case", reflectionStatus:"SUBMITTED", closureBlock:"Approval required"}});
+  render(<OfficeReviewDialog id="office" dismiss={jest.fn()} onClosed={jest.fn()} />);
+  expect(await screen.findByText("Incident before approval")).toBeVisible();
+  expect(screen.getByText("Approval required")).toBeVisible();
+  expect(screen.getByRole("button",{name:"Review reflection"})).toBeEnabled();
+  expect(screen.getByRole("button",{name:"Close Referral"})).toBeDisabled();
+  expect(screen.queryByRole("textbox")).toBeNull();
+});

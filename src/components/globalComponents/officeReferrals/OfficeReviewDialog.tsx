@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from "@mui/material";
 import { api } from "src/utils/api/http";
 import "../referrals/review.css";
+import AssignmentStaffReview from "../referrals/AssignmentStaffReview";
 
 interface Review {
   student?: string;
@@ -15,6 +16,8 @@ interface Review {
   additionalEntries: string[];
   history: {date: string; level: string; incident?: string; assignmentState?: string; resolution?: string}[];
   reflectionStatus?: string;
+  reflectionCaseId?: string;
+  closureBlock?: string;
   reviews: {reviewer: string; reviewedAt: string; outcome: string; feedback?: string}[];
   status: string;
   closedBy?: string;
@@ -33,17 +36,31 @@ export default function OfficeReviewDialog({ id, dismiss, onClosed }: {
   const [comment, setComment] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [reviewing, setReviewing] = useState(false);
+  const [revision, setRevision] = useState(0);
+  function reload() {
+    setReviewing(false);
+    setReview(undefined);
+    setError("");
+    setRevision(value => value + 1);
+  }
   useEffect(() => {
     let active = true;
     api.get<Review>(`/officeReferral/v1/${encodeURIComponent(id)}/review`)
       .then(response => { if (active) setReview(response.data); })
       .catch(() => { if (active) setError("Referral details could not be loaded. Close and reopen to retry."); });
     return () => { active = false; };
-  }, [id]);
+  }, [id, revision]);
 
   const closed = review?.status === "CLOSED";
+  const blocked = review?.closureBlock;
+  if (reviewing && review?.reflectionCaseId) return <AssignmentStaffReview id={review.reflectionCaseId}
+    onClose={reload} onSaved={() => {
+      window.dispatchEvent(new Event("reps:reflection-reviewed"));
+      reload();
+    }} />;
   async function resolve() {
-    if (!review || closed || saving || !comment.trim()) return;
+    if (!review || blocked || closed || saving || !comment.trim()) return;
     setSaving(true);
     try {
       const response = await api.post("/officeReferral/v1/closeId", { id, comment: comment.trim() });
@@ -101,18 +118,23 @@ export default function OfficeReviewDialog({ id, dismiss, onClosed }: {
           <p>Administrator remediation: {display(review.remediation)}</p>
           {review.closedExplanation && <p>Resolution details: {review.closedExplanation}</p>}
         </>}
-        {!closed && <>
+        {!closed && blocked && <>
+          <p role="status">{blocked}</p>
+          {review.reflectionStatus === "SUBMITTED" && review.reflectionCaseId &&
+            <Button variant="contained" onClick={() => setReviewing(true)}>Review reflection</Button>}
+          <Button onClick={reload}>Refresh status</Button>
+        </>}
+        {!closed && !blocked && <>
           <label className="review-field">Administrator remediation (required)
             <textarea rows={5} value={comment} disabled={saving} onChange={e => setComment(e.target.value)} />
           </label>
-          <p>Closing this office referral leaves any reflection review separate.</p>
         </>}
       </>}
       {error && <p role="alert">{error}</p>}
     </DialogContent>
     <DialogActions>
       <Button disabled={saving} onClick={dismiss}>{closed ? "Done" : "Cancel"}</Button>
-      {review && !closed && <Button variant="contained" disabled={saving || !comment.trim()} onClick={resolve}>
+      {review && !closed && <Button variant="contained" disabled={saving || !!blocked || !comment.trim()} onClick={resolve}>
         {saving ? "Saving…" : "Close Referral"}
       </Button>}
     </DialogActions>

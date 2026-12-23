@@ -6,8 +6,8 @@ import { api } from "../../../utils/api/http";
 import { canCustomizeAssignments } from "../../../utils/api/assignmentApi";
 import { AssignmentView, WorkCommand, assignmentError, changeAssignment, loadAssignment } from "../../../utils/api/assignmentLifecycle";
 
-export default function AssignmentStaffReview({ id, onClose, onSaved, onResolve }: {
-  id: string; onClose: () => void; onSaved: () => void; onResolve?: () => void;
+export default function AssignmentStaffReview({ id, readOnlyHistory, onClose, onSaved, onResolve }: {
+  id: string; readOnlyHistory?: boolean; onClose: () => void; onSaved: () => void; onResolve?: () => void;
 }) {
   const [view, setView] = useState<AssignmentView>();
   const [templates, setTemplates] = useState<AssignmentTemplate[]>([]);
@@ -37,7 +37,7 @@ export default function AssignmentStaffReview({ id, onClose, onSaved, onResolve 
     if (pending.current?.key !== key) pending.current = { key, command: { version: view.work.version, actionId: crypto.randomUUID(), ...details } };
       const saved = await changeAssignment(id, operation, pending.current.command);
       setView(saved); pending.current = undefined;
-      setMessage(operation === "bind" ? "Assignment attached. Existing case history was preserved." : saved.work.template?.level === 4 ? "Review saved. The office decision is separate." : "Review saved. Notification delivery is tracked separately.");
+      setMessage(operation === "bind" ? "Assignment attached. Existing case history was preserved." : saved.work.template?.level === 4 ? "Review saved. Office closure requires approval and administrator remediation." : "Review saved. Notification delivery is tracked separately.");
       onSaved();
     } catch (e) { setError(assignmentError(e)); }
     finally { lock.current = false; setBusy(false); }
@@ -64,13 +64,13 @@ export default function AssignmentStaffReview({ id, onClose, onSaved, onResolve 
         {Object.entries(s.answers || {}).map(([key, answer]) => <p key={key}>{(s.template || view.work.template)?.questions?.find(q => q.id === key)?.prompt || key}: {answer.text || answer.optionIds?.map(id => (s.template || view.work.template)?.questions?.find(q => q.id === key)?.options?.find(o => o.id === id)?.label || id).join(", ")}</p>)}
         {s.feedback && <p>Feedback: {s.feedback}</p>}
       </details>)}
-      {view.available && view.work.state === "SUBMITTED" && <>
+      {!readOnlyHistory && view.available && view.work.state === "SUBMITTED" && <>
         <label className="review-field">Feedback to student (optional)<textarea rows={5} aria-describedby="review-help" value={feedback} onChange={e => setFeedback(e.target.value)} disabled={busy} maxLength={2000} /></label>
         <p id="review-help">The student can read this feedback. Include a suggestion when requesting a revision.</p>
         <button type="button" disabled={busy} onClick={() => void change("review", { decision: "ACCEPT", feedback })}>{view.work.template?.level === 4 ? "Approve reflection" : "Accept and close assignment"}</button>{" "}
         <button type="button" disabled={busy || !feedback.trim()} onClick={() => void change("review", { decision: "REJECT", feedback })}>Request revision</button>
       </>}
-      {!view.available && ["OPEN", "PENDING"].includes(view.caseStatus) && <>
+      {!readOnlyHistory && !view.available && ["OPEN", "PENDING"].includes(view.caseStatus) && <>
         {catalogError && <p role="alert">{catalogError}</p>}
         <p>Attach the intended active template for this infraction and level. This is an explicit staff action; no automatic replacement is made.</p>
         <label>Template<select aria-label="Template" value={templateId} onChange={e => setTemplateId(e.target.value)} disabled={busy}>
