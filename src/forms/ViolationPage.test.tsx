@@ -43,6 +43,23 @@ test("save and next persists answers and resume position together, and refresh r
   fireEvent.change(screen.getByLabelText("Question"),{target:{value:"q1"}});
   expect(screen.getByLabelText(/Describe what happened/)).toHaveValue("A considered response");
 });
+test("only a confirmed reflection submission dismisses the editor", async () => {
+  const submitted = jest.fn();
+  change.mockRejectedValueOnce(new Error("Network unavailable")).mockResolvedValueOnce(fixture());
+  render(<ViolationPage reflectionId="case" onReflectionSubmitted={submitted} />);
+  const field = await screen.findByLabelText(/Describe what happened/);
+  fireEvent.change(field,{target:{value:"Keep this answer"}});
+  const submit = screen.getByRole("button",{name:"Submit assignment"});
+  fireEvent.click(submit);
+  await screen.findByText(/Keep this page open and retry/);
+  expect(field).toHaveValue("Keep this answer");
+  fireEvent.click(submit);
+  await screen.findByText(/Submission could not be confirmed/);
+  expect(submitted).not.toHaveBeenCalled();
+  fireEvent.click(submit);
+  await waitFor(() => expect(submitted).toHaveBeenCalledTimes(1));
+});
+
 test("typing autosaves a complete draft after the debounce", async () => {
   render(<ViolationPage assignment={assignment} />);const input=await screen.findByLabelText(/Describe what happened/);
   jest.useFakeTimers();fireEvent.change(input,{target:{value:"Draft response"}});

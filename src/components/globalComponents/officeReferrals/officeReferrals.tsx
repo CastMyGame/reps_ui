@@ -9,6 +9,7 @@ import {
 } from "@mui/material";
 
 import { dateCreateFormat } from "../../../helperComponents/helperComponents";
+import SubmissionNotice from "../SubmissionNotice";
 import OfficeReviewDialog from "./OfficeReviewDialog";
 import { Button } from "@mui/material";
 import { OfficeReferral } from "src/types/responses";
@@ -57,7 +58,7 @@ const OfficeReferrals: React.FC<OfficeReferralProps> = ({ data }) => {
     </div>
   ) : (
     <>
-      {notice && <p role="status">{notice}</p>}
+      <SubmissionNotice message={notice} dismiss={() => setNotice("")} />
       <div className="bar-container open">
         <div className="bar-content">
           <span
@@ -227,7 +228,7 @@ const OfficeReferrals: React.FC<OfficeReferralProps> = ({ data }) => {
         onClosed={() => {
           setClosedIds(previous => [...previous, selected]);
           setSelected(undefined);
-          setNotice("Office referral closed. Any reflection still requires a separate review.");
+          setNotice("Office referral closed and remediation saved. Reflection status is unchanged.");
           window.dispatchEvent(new Event("reps:office-closed"));
         }} />}
     </>

@@ -69,8 +69,7 @@ const AdminDashboard = () => {
     setOpenNotificationDrawer(open);
   };
 
-  //Fetch Data to Prop Drill to Componetns
-
+  // Refresh the source list after a confirmed office decision.
   useEffect(() => {
     const fetchPunishmentData = async () => {
       try {
@@ -85,6 +84,8 @@ const AdminDashboard = () => {
     if (panelName === "overview" || !hasOverview.current) {
       fetchPunishmentData();
     }
+    window.addEventListener("reps:office-closed", fetchPunishmentData);
+    return () => window.removeEventListener("reps:office-closed", fetchPunishmentData);
   }, [panelName]);
 
   if (!loggedIn) {

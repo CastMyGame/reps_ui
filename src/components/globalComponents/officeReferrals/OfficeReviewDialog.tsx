@@ -46,10 +46,19 @@ export default function OfficeReviewDialog({ id, dismiss, onClosed }: {
     if (!review || closed || saving || !comment.trim()) return;
     setSaving(true);
     try {
-      await api.post("/officeReferral/v1/closeId", { id, comment: comment.trim() });
+      const response = await api.post("/officeReferral/v1/closeId", { id, comment: comment.trim() });
+      const office = response.data?.officeReferral;
+      if (office?.officeReferralId !== id || office.status !== "CLOSED") throw new Error("Closure unconfirmed");
+      // The close response deliberately omits private remediation. Verify it on the admin-only read.
+      const { data } = await api.get<Review>(`/officeReferral/v1/${encodeURIComponent(id)}/review`);
+      if (data.status !== "CLOSED" || data.remediation !== comment.trim()) {
+        setSaving(false);
+        setError("The saved record does not match your remediation. Copy your notes and check the closed referral before retrying.");
+        return;
+      }
       onClosed();
     } catch {
-      setError("Unable to close the referral. Your remediation is still here. Try again.");
+      setError("Could not confirm closure. Your remediation is still here. Check your connection and retry.");
       setSaving(false);
     }
   }
