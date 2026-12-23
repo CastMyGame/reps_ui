@@ -1,0 +1,111 @@
+import React, { useEffect, useState } from "react";
+import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from "@mui/material";
+import { api } from "src/utils/api/http";
+import "../referrals/review.css";
+
+interface Review {
+  student?: string;
+  studentEmail: string;
+  teacherEmail: string;
+  date?: string;
+  officeCode?: string;
+  infraction?: string;
+  level?: string;
+  incident?: string;
+  additionalEntries: string[];
+  history: {date: string; level: string; incident?: string; assignmentState?: string; resolution?: string}[];
+  reflectionStatus?: string;
+  reviews: {reviewer: string; reviewedAt: string; outcome: string; feedback?: string}[];
+  status: string;
+  closedBy?: string;
+  closedOn?: string;
+  remediation?: string;
+  closedExplanation?: string;
+}
+
+const display = (value?: string) => value?.trim() ? value : "Unavailable";
+const state = (value?: string) => value?.replace(/_/g, " ").toLowerCase() || "Unavailable";
+
+export default function OfficeReviewDialog({ id, dismiss, onClosed }: {
+  id: string; dismiss: () => void; onClosed: () => void;
+}) {
+  const [review, setReview] = useState<Review>();
+  const [comment, setComment] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    api.get<Review>(`/officeReferral/v1/${encodeURIComponent(id)}/review`)
+      .then(response => { if (active) setReview(response.data); })
+      .catch(() => { if (active) setError("Referral details could not be loaded. Close and reopen to retry."); });
+    return () => { active = false; };
+  }, [id]);
+
+  const closed = review?.status === "CLOSED";
+  async function resolve() {
+    if (!review || closed || saving || !comment.trim()) return;
+    setSaving(true);
+    try {
+      await api.post("/officeReferral/v1/closeId", { id, comment: comment.trim() });
+      onClosed();
+    } catch {
+      setError("Unable to close the referral. Your remediation is still here. Try again.");
+      setSaving(false);
+    }
+  }
+
+  return <Dialog open fullWidth maxWidth="sm" aria-labelledby="office-review-title" onClose={() => { if (!saving) dismiss(); }}>
+    <DialogTitle id="office-review-title">{closed ? "Closed office referral" : "Review office referral"}</DialogTitle>
+    <DialogContent dividers className="office-review">
+      {!review && !error && <p role="status">Loading incident details…</p>}
+      {review && <>
+        <dl>
+          <dt>Student</dt><dd>{review.student && <strong>{review.student}<br /></strong>}{display(review.studentEmail)}</dd>
+          <dt>Submitted by</dt><dd>{display(review.teacherEmail)}</dd>
+          <dt>Created</dt><dd>{display(review.date)}</dd>
+          <dt>Office reason</dt><dd>{display(review.officeCode)}</dd>
+          <dt>Infraction</dt><dd>{display(review.infraction)}{review.level && " · Level " + review.level}</dd>
+        </dl>
+        <h3>Original incident description</h3>
+        <div className="review-response">{display(review.incident)}</div>
+        {review.additionalEntries?.length > 0 && <>
+          <h3>Additional historical entries</h3>
+          {review.additionalEntries.map((item, i) => <p key={i}>{display(item)}</p>)}
+        </>}
+        <h3>Prior interventions</h3>
+        {review.history?.length ? <ul>{review.history.map((item, i) => <li key={i}>
+          <strong>Level {item.level} · Closed {display(item.date)}</strong>
+          <p>{display(item.incident)}</p>
+          <p>Assignment status: {state(item.assignmentState)}</p>
+          <p>Resolution: {display(item.resolution)}</p>
+        </li>)}</ul> : <p>No linked intervention history available.</p>}
+        <h3>Reflection review</h3>
+        <p>{review.reflectionStatus ? "Status: " + state(review.reflectionStatus) : "No linked reflection available."}</p>
+        {review.reviews?.map((entry, index) => <div key={index}>
+          <p>{state(entry.outcome)} · {display(entry.reviewer)} · {new Date(entry.reviewedAt).toLocaleString()}</p>
+          <p>Feedback to student: {entry.feedback || "None recorded"}</p>
+        </div>)}
+        {review.reflectionStatus && !review.reviews?.length && <p>No review recorded.</p>}
+        {(closed || review.remediation || review.closedExplanation) && <>
+          <h3>Office resolution</h3>
+          {closed && <p>Closed by {display(review.closedBy)} · {display(review.closedOn)}</p>}
+          <p>Administrator remediation: {display(review.remediation)}</p>
+          {review.closedExplanation && <p>Resolution details: {review.closedExplanation}</p>}
+        </>}
+        {!closed && <>
+          <label className="review-field">Administrator remediation (required)
+            <textarea rows={5} value={comment} disabled={saving} onChange={e => setComment(e.target.value)} />
+          </label>
+          <p>Closing this office referral leaves any reflection review separate.</p>
+        </>}
+      </>}
+      {error && <p role="alert">{error}</p>}
+    </DialogContent>
+    <DialogActions>
+      <Button disabled={saving} onClick={dismiss}>{closed ? "Done" : "Cancel"}</Button>
+      {review && !closed && <Button variant="contained" disabled={saving || !comment.trim()} onClick={resolve}>
+        {saving ? "Saving…" : "Close Referral"}
+      </Button>}
+    </DialogActions>
+  </Dialog>;
+}

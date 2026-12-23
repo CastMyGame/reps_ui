@@ -1,3 +1,4 @@
+import ReflectionTasks from "../../globalComponents/referrals/ReflectionTasks";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import CampaignRoundedIcon from "@mui/icons-material/CampaignRounded";
@@ -52,7 +53,8 @@ const MobileTeacherHome = () => {
   return <MobileTeacherShell title="Teacher home">
     <section className="mobile-teacher-content" aria-busy={loading}>
       <p className="mobile-eyebrow">Welcome back</p>
-      <h2 className="mobile-greeting">Hi, {teacherName}</h2>
+      <ReflectionTasks />
+          <h2 className="mobile-greeting">Hi, {teacherName}</h2>
       <p className="mobile-intro">Recognize a student in under a minute.</p>
       <EmailCapabilityIndicator />
       <button className="mobile-primary-action" type="button" onClick={() => navigate("/m/teacher/shout-out")}>

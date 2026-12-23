@@ -182,3 +182,15 @@ test("mobile home does not count an office referral as student assignment work",
   expect(await screen.findByText(/Office referrals are handled by the principal/)).toBeInTheDocument();
   expect(screen.queryByRole("button",{name:"Open"})).not.toBeInTheDocument();expect(screen.getByText("You’re all caught up")).toBeInTheDocument();
 });
+
+test("Level 4 shows privacy and help guidance and separates approval from office closure", async () => {
+  const view = fixture();
+  view.work.template.level = 4;
+  view.work.state = "COMPLETED";
+  view.caseStatus = "CLOSED";
+  load.mockResolvedValue(view);
+  render(<ViolationPage reflectionId="case" />);
+  expect(await screen.findByText(/leave out private details/)).toBeInTheDocument();
+  expect(screen.getByText(/office handles the referral separately/)).toBeInTheDocument();
+  expect(screen.getByRole("textbox")).toBeDisabled();
+});

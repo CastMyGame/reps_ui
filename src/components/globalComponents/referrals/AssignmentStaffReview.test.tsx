@@ -14,8 +14,8 @@ beforeEach(()=>{
 });
 test("staff sees answers and must give rejection feedback",async()=>{
   change.mockResolvedValue(fixture());const saved=jest.fn();render(<AssignmentStaffReview id="case" onClose={jest.fn()} onSaved={saved} />);
-  expect(await screen.findByText("Student response")).toBeInTheDocument();const reject=screen.getByRole("button",{name:"Reject for revision"});expect(reject).toBeDisabled();
-  fireEvent.change(screen.getByLabelText("Review feedback"),{target:{value:"Explain the impact"}});fireEvent.click(reject);
+  expect(await screen.findByText("Student response")).toBeInTheDocument();const reject=screen.getByRole("button",{name:"Request revision"});expect(reject).toBeDisabled();
+  fireEvent.change(screen.getByLabelText("Feedback to student (optional)"),{target:{value:"Explain the impact"}});fireEvent.click(reject);
   await waitFor(()=>expect(change).toHaveBeenCalledWith("case","review",expect.objectContaining({version:2,decision:"REJECT",feedback:"Explain the impact"})));
   await waitFor(()=>expect(saved).toHaveBeenCalledTimes(1));expect(screen.getByRole("status")).toHaveTextContent("Notification delivery is tracked separately");
 });
@@ -32,4 +32,17 @@ test("legacy recovery requires intended template, reason, and explicit staff con
   fireEvent.click(screen.getByRole("checkbox"));expect(attach).toBeDisabled();fireEvent.change(screen.getByLabelText("Recovery explanation"),{target:{value:"Confirmed with student and teacher"}});fireEvent.click(attach);
   await waitFor(()=>expect(change).toHaveBeenCalledWith("case","bind",expect.objectContaining({templateId:"original",confirmRestart:true,feedback:"Confirmed with student and teacher"})));
   await screen.findByRole("status");
+});
+
+test("Level 4 approval records the reviewer without claiming office closure", async () => {
+  const view: any = fixture();
+  view.work.template.level = 4;
+  load.mockResolvedValue(view);
+  change.mockResolvedValue({...view, caseStatus: "CLOSED", work: {...view.work, state: "COMPLETED",
+    submissions: [{id:"s", reviewer:"admin@example.test", reviewedAt:"2026-12-22T12:00:00Z", outcome:"ACCEPTED"}]}});
+  render(<AssignmentStaffReview id="case" onClose={jest.fn()} onSaved={jest.fn()} />);
+  fireEvent.click(await screen.findByRole("button", {name:"Approve reflection"}));
+  expect(await screen.findByText(/ACCEPTED.*admin@example.test/)).toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent("office decision is separate");
+  expect(change).toHaveBeenCalledWith("case","review",expect.objectContaining({decision:"ACCEPT",feedback:""}));
 });

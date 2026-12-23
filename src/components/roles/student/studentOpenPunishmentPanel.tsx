@@ -99,7 +99,7 @@ const StudentOpenPunishmentPanel: React.FC<StudentOpenProps> = ({
   const hasScroll = punishmentData.length + referralData.length > 10;
 
   const renderAssignmentAction = (x: OfficeReferral) => {
-    return <Typography>Principal review — no student assignment</Typography>;
+    return <Typography>Principal review — check Level 4 reflections separately</Typography>;
   };
 
   const renderInfractionAction = (x: TeacherReferral) => {

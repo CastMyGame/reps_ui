@@ -1,3 +1,4 @@
+import "./review.css";
 import React, { useEffect, useRef, useState } from "react";
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from "@mui/material";
 import { AssignmentTemplate } from "../../../types/assignments";
@@ -22,7 +23,7 @@ export default function AssignmentStaffReview({ id, onClose, onSaved, onResolve 
   const pending = useRef<{ key: string; command: WorkCommand }>();
   useEffect(() => {
     let active = true;
-    loadAssignment(id).then(v => { if (active) { setView(v); setFeedback(v.work.feedback || ""); } }).catch(e => { if(active) setError(assignmentError(e)); }).finally(() => { if(active) setLoading(false); });
+    loadAssignment(id).then(v => { if (active) { setView(v); setFeedback(v.work.template?.level === 4 ? "" : v.work.feedback || ""); } }).catch(e => { if(active) setError(assignmentError(e)); }).finally(() => { if(active) setLoading(false); });
     Promise.all([api.get<AssignmentTemplate[]>("/assignments/v1/templates"), canCustomizeAssignments().catch(() => false)])
       .then(([r, enabled]) => { if(active) setTemplates(enabled ? r.data : r.data.filter(t => t.createdBySystem && !t.createdByUserId && !t.schoolId)); })
       .catch(() => { if(active) setCatalogError("Template catalog could not be loaded. Close and reopen this panel to retry."); });
@@ -36,7 +37,7 @@ export default function AssignmentStaffReview({ id, onClose, onSaved, onResolve 
     if (pending.current?.key !== key) pending.current = { key, command: { version: view.work.version, actionId: crypto.randomUUID(), ...details } };
       const saved = await changeAssignment(id, operation, pending.current.command);
       setView(saved); pending.current = undefined;
-      setMessage(operation === "bind" ? "Assignment attached. Existing case history was preserved." : "Review saved. Notification delivery is tracked separately.");
+      setMessage(operation === "bind" ? "Assignment attached. Existing case history was preserved." : saved.work.template?.level === 4 ? "Review saved. The office decision is separate." : "Review saved. Notification delivery is tracked separately.");
       onSaved();
     } catch (e) { setError(assignmentError(e)); }
     finally { lock.current = false; setBusy(false); }
@@ -46,7 +47,7 @@ export default function AssignmentStaffReview({ id, onClose, onSaved, onResolve 
     <DialogContent dividers>
     {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
     {!view ? <p>{loading ? "Loading saved work…" : "Saved work could not be loaded. Close and reopen this panel to retry."}</p> : <>
-      <p>Assignment: {view.work.state.replace(/_/g, " ")} · Case: {view.caseStatus}</p>
+      <p>Assignment: {view.work.state.replace(/_/g, " ")}{view.work.template?.level === 4 ? " · Level 4 reflection · " + view.work.template.infractionName : " · Case: " + view.caseStatus}</p>
       <details><summary>Original case record and legacy history</summary>
         {view.originalRecord?.map((entry,index) => <p key={index}>{entry}</p>)}
         {Object.entries(view.legacyAnswerHistory || {}).map(([date,entries]) => <article key={date}><h4>{date}</h4>{entries.map((entry,index)=><p key={index}>{entry}</p>)}</article>)}
@@ -55,17 +56,19 @@ export default function AssignmentStaffReview({ id, onClose, onSaved, onResolve 
       {view.work.restorativeResolution && <p>Resolved through restorative conversation by {view.work.restorativeResolution.teacherEmail}
         {" · "}{new Date(view.work.restorativeResolution.resolvedAt).toLocaleString()}. {view.work.restorativeResolution.reason}</p>}
       {view.canResolveRestoratively && onResolve && <Button type="button" disabled={busy} onClick={onResolve}>Resolve through restorative conversation</Button>}
-      {view.work.template?.questions?.map(q => <article key={q.id}><h4>{q.prompt}</h4><p>{view.work.answers[q.id]?.text ||
+      {!!view.work.template?.questions?.length && <h3>Student responses</h3>}
+      {view.work.template?.questions?.map(q => <article className="review-response" key={q.id}><h4>{q.prompt}</h4><p>{view.work.answers[q.id]?.text ||
         view.work.answers[q.id]?.optionIds?.map(id => q.options?.find(o => o.id === id)?.label || id).join(", ") || "No answer saved"}</p>
         {view.work.answers[q.id]?.retryText && <p>Retry: {view.work.answers[q.id].retryText}</p>}</article>)}
-      {view.work.submissions?.map(s => <details key={s.id}><summary>{s.outcome} · {s.submittedAt || s.reviewedAt}</summary>
+      {view.work.submissions?.map(s => <details key={s.id}><summary>{s.outcome} · {s.reviewer && s.reviewedAt ? s.reviewer + " · " + new Date(s.reviewedAt).toLocaleString() : s.submittedAt}</summary>
         {Object.entries(s.answers || {}).map(([key, answer]) => <p key={key}>{(s.template || view.work.template)?.questions?.find(q => q.id === key)?.prompt || key}: {answer.text || answer.optionIds?.map(id => (s.template || view.work.template)?.questions?.find(q => q.id === key)?.options?.find(o => o.id === id)?.label || id).join(", ")}</p>)}
         {s.feedback && <p>Feedback: {s.feedback}</p>}
       </details>)}
       {view.available && view.work.state === "SUBMITTED" && <>
-        <label>Review feedback<textarea aria-label="Review feedback" value={feedback} onChange={e => setFeedback(e.target.value)} disabled={busy} maxLength={2000} /></label>
-        <button type="button" disabled={busy} onClick={() => void change("review", { decision: "ACCEPT", feedback })}>Accept and close assignment</button>{" "}
-        <button type="button" disabled={busy || !feedback.trim()} onClick={() => void change("review", { decision: "REJECT", feedback })}>Reject for revision</button>
+        <label className="review-field">Feedback to student (optional)<textarea rows={5} aria-describedby="review-help" value={feedback} onChange={e => setFeedback(e.target.value)} disabled={busy} maxLength={2000} /></label>
+        <p id="review-help">The student can read this feedback. Include a suggestion when requesting a revision.</p>
+        <button type="button" disabled={busy} onClick={() => void change("review", { decision: "ACCEPT", feedback })}>{view.work.template?.level === 4 ? "Approve reflection" : "Accept and close assignment"}</button>{" "}
+        <button type="button" disabled={busy || !feedback.trim()} onClick={() => void change("review", { decision: "REJECT", feedback })}>Request revision</button>
       </>}
       {!view.available && ["OPEN", "PENDING"].includes(view.caseStatus) && <>
         {catalogError && <p role="alert">{catalogError}</p>}
