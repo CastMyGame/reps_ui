@@ -9,72 +9,22 @@ import {
 } from "@mui/material";
 
 import { dateCreateFormat } from "../../../helperComponents/helperComponents";
-import DeleteForeverIcon from "@mui/icons-material/DeleteForever";
-import CheckBoxIcon from "@mui/icons-material/CheckBox";
-import { api } from "src/utils/api/http";
+import OfficeReviewDialog from "./OfficeReviewDialog";
+import { Button } from "@mui/material";
 import { OfficeReferral } from "src/types/responses";
 
 interface OfficeReferralProps {
   data: OfficeReferral[];
 }
 
-interface ModalState {
-  display: boolean;
-  message: string;
-  buttonType: string;
-  data: OfficeReferral | null; // Allow data to be `OfficeReferral` or `null`
-}
-
 const OfficeReferrals: React.FC<OfficeReferralProps> = ({ data }) => {
-  const canClose = sessionStorage.getItem("role") === "ADMIN";
+  const [selected, setSelected] = useState<string>();
   const [closedIds, setClosedIds] = useState<string[]>([]);
-  const [deletePayload, setDeletePayload] = useState<OfficeReferral | null>(
-    null
-  );
   const [notice, setNotice] = useState("");
-  const [textareaValue, setTextareaValue] = useState("");
   const [barOpen, setBarOpen] = useState(true);
-
-  const [openModal, setOpenModal] = useState<ModalState>({
-    display: false,
-    message: "",
-    buttonType: "",
-    data: null,
-  });
-
-  useState<{
-    id: string | null;
-    buttonType: string;
-  }>({
-    id: null,
-    buttonType: "",
-  });
-
-  const hasScroll = data?.length > 2;
-
-  const [closing, setClosing] = useState(false);
-  const handleClosePunishment = async (id: string, description: string) => {
-    if (closing) return;
-    setClosing(true);
-    try {
-      await api.post("/officeReferral/v1/closeId", { id, comment: description });
-      setClosedIds(previous => [...previous, id]);
-      setTextareaValue("");
-      setOpenModal({ display: false, message: "", buttonType: "", data: null });
-      setNotice("Office referral closed. Any reflection still requires a separate review.");
-      window.dispatchEvent(new Event("reps:office-closed"));
-    } catch {
-      setNotice("Could not close this office referral. Please try again.");
-    } finally {
-      setClosing(false);
-    }
-  };
-
-  const handleTextareaChange = (
-    event: React.ChangeEvent<HTMLTextAreaElement>
-  ) => {
-    setTextareaValue(event.target.value);
-  };
+  const [showClosed, setShowClosed] = useState(false);
+  const visible = data.filter(item => (item.status === "CLOSED" || closedIds.includes(item.officeReferralId)) === showClosed);
+  const hasScroll = visible.length > 2;
 
   return !barOpen ? (
     <div className="shout-out-bar-container">
@@ -130,6 +80,7 @@ const OfficeReferrals: React.FC<OfficeReferralProps> = ({ data }) => {
           </h5>{" "}
         </div>
       </div>
+      <Button onClick={() => setShowClosed(!showClosed)}>{showClosed ? "Show open referrals" : "Show closed referrals"}</Button>
       <TableContainer
         style={{
           width: "100%",
@@ -183,11 +134,8 @@ const OfficeReferrals: React.FC<OfficeReferralProps> = ({ data }) => {
             </TableRow>
           </TableHead>
           <TableBody>
-            {data?.length > 0 ? (
-              data
-                ?.filter((x: OfficeReferral) => x.status !== "CLOSED" && !closedIds.includes(x.officeReferralId))
-                .map((x, key) => (
-                  <TableRow key={key.valueOf()}>
+            {visible.length ? (visible.map(x => (
+                  <TableRow key={x.officeReferralId}>
                     <TableCell
                       style={{
                         width: "20%",
@@ -225,7 +173,7 @@ const OfficeReferrals: React.FC<OfficeReferralProps> = ({ data }) => {
                         verticalAlign: "middle",
                       }}
                     >
-                      {x.referralDescription}
+                      {(Array.isArray(x.referralDescription) ? x.referralDescription[0] : x.referralDescription) || "Unavailable"}
                     </TableCell>
                     <TableCell
                       style={{
@@ -251,64 +199,10 @@ const OfficeReferrals: React.FC<OfficeReferralProps> = ({ data }) => {
                         verticalAlign: "middle",
                       }}
                     >
-                      <>
-                        <button
-                          style={{
-                            height: "60px",
-                            width: "180px",
-                            backgroundColor: "green",
-                          }}
-                          onClick={() => {
-                            setNotice("");
-                            setOpenModal({
-                              display: true,
-                              message:
-                                "You are attempting to close out this referral. If this was not your intent click cancel. If this is your intent, provide a brief explanation of the remediation being provided and click Close",
-                              buttonType: "close",
-                              data: x,
-                            });
-                            setDeletePayload(x);
-                          }}
-                        >
-                          <p
-                            style={{
-                              marginBottom: "5px",
-                              marginTop: "-2%",
-                            }}
-                          >
-                            Review Referral
-                          </p>
-                          <CheckBoxIcon />
-                        </button>
-
-                        <button
-                          style={{
-                            height: "60px",
-                            width: "180px",
-                            backgroundColor: "red",
-                          }}
-                          onClick={() => {
-                            setOpenModal({
-                              display: true,
-                              message:
-                                "You are attempting to delete the record of this referral. If you were attempting to close out the referral please click cancel and hit the “Close Referral” button. If you still want to delete the record of this referral, provide a brief explanation for this action and click Delete Referral.",
-                              buttonType: "delete",
-                              data: x,
-                            });
-                            setDeletePayload(x);
-                          }}
-                        >
-                          <p
-                            style={{
-                              marginBottom: "5px",
-                              marginTop: "-2%",
-                            }}
-                          >
-                            Delete Referral
-                          </p>
-                          <DeleteForeverIcon />
-                        </button>
-                      </>
+                      <Button variant="contained" onClick={() => {
+                        setNotice("");
+                        setSelected(x.officeReferralId);
+                      }}>{showClosed ? "View resolution" : "Review Referral"}</Button>
                     </TableCell>
                   </TableRow>
                 ))
@@ -322,114 +216,20 @@ const OfficeReferrals: React.FC<OfficeReferralProps> = ({ data }) => {
                     fontStyle: "italic",
                   }}
                 >
-                  No Office Referrals yet, hope it stays that way!
+                  No {showClosed ? "closed" : "open"} office referrals.
                 </TableCell>
               </TableRow>
             )}
           </TableBody>
         </Table>
       </TableContainer>{" "}
-      {openModal.display && (
-        <div className="modal-overlay">
-          <div className="modal-content">
-            <div className="modal-header">
-              <h3>{openModal.message}</h3>
-              <div className="answer-container">
-                {Array.isArray(openModal?.data?.referralDescription) &&
-                  openModal.data?.referralDescription.map(
-                    (item: string, index: number) => {
-                      if (index > 1) {
-                        const match = item.match(
-                          /question=([\s\S]+?),\s*answer=([\s\S]+?)(?=\))/
-                        );
-                        if (match) {
-                          const question = match[1].trim();
-                          const answer = match[2].trim();
-
-                          return (
-                            <div
-                              key={index.valueOf()}
-                              style={{
-                                display: "flex",
-                                flexDirection: "row",
-                                border: "1px solid black",
-                              }}
-                            >
-                              <div
-                                style={{
-                                  backgroundColor: "grey",
-                                  minHeight: "15px",
-                                  width: "40%",
-                                }}
-                              >
-                                <strong>Question:</strong> {question}
-                              </div>
-                              <div
-                                style={{
-                                  color: "black",
-                                  backgroundColor: "lightBlue",
-                                  minHeight: "50px",
-                                  width: "60%",
-                                  textAlign: "left",
-                                  paddingLeft: "10px",
-                                }}
-                              >
-                                <strong>Answer:</strong> {answer}
-                              </div>
-                            </div>
-                          );
-                        }
-                      }
-                      return null; // Avoid returning undefined inside `.map()`
-                    }
-                  )}
-              </div>
-            </div>
-            <div className="modal-body">
-              <textarea
-                value={textareaValue} // Set the value of the textarea to the state variable
-                onChange={handleTextareaChange} // Handle changes to the textarea
-                className="multi-line-input"
-                placeholder="Enter additional comments"
-                rows={4} // This sets the initial height to show 4 rows
-              ></textarea>
-            </div>
-            <div className="modal-buttons">
-              <button
-                onClick={() => {
-                  setOpenModal({
-                    display: false,
-                    message: "",
-                    buttonType: "",
-                    data: null,
-                  });
-                  setTextareaValue("");
-                }}
-              >
-                Cancel
-              </button>
-
-              <button
-                disabled={closing || !canClose || !textareaValue.trim()}
-                style={{
-                  backgroundColor: textareaValue === "" ? "grey" : "green",
-                }}
-                onClick={() => {
-                  if (deletePayload) {
-                    handleClosePunishment(
-                      deletePayload?.officeReferralId,
-                      textareaValue
-                    );
-                  }
-                }}
-              >
-                Close Referral
-              </button>
-              {!canClose && <p>Only the principal or school administrator can close an office referral.</p>}
-            </div>
-          </div>
-        </div>
-      )}
+      {selected && <OfficeReviewDialog key={selected} id={selected} dismiss={() => setSelected(undefined)}
+        onClosed={() => {
+          setClosedIds(previous => [...previous, selected]);
+          setSelected(undefined);
+          setNotice("Office referral closed. Any reflection still requires a separate review.");
+          window.dispatchEvent(new Event("reps:office-closed"));
+        }} />}
     </>
   );
 };

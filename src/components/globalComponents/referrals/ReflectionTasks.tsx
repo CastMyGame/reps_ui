@@ -1,3 +1,4 @@
+import "./review.css";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from "@mui/material";
 import { api } from "../../../utils/api/http";
@@ -42,12 +43,13 @@ export default function ReflectionTasks({ student = false, onCount }: { student?
   if (failed && !selected) return <Button onClick={refresh}>Retry loading reflections</Button>;
   if (!tasks.length && !selected) return null;
   const pending = tasks.filter(t => student ? ["ASSIGNED","REJECTED","IN_PROGRESS"].includes(t.state) : t.state === "SUBMITTED");
-  return <section aria-label="Level 4 reflections" style={{background:"#fff", color:"#173451", padding:"1rem", border:"1px solid #c7d9e6", borderRadius:12, marginBottom:12, overflowWrap:"anywhere"}}>
+  return <section className="reflection-tasks" aria-label="Level 4 reflections">
     <details open={pending.length > 0}>
-      <summary style={{cursor:"pointer", fontWeight:700}}>Level 4 reflections · {pending.length} {student ? "to do" : "to review"}</summary>
+      <summary>Level 4 reflections · {pending.length} {student ? "to do" : "to review"}</summary>
+      <div className="reflection-list">
       <p>Office decisions and reflection approvals are separate.</p>
       <Button onClick={refresh}>Refresh reflections</Button>
-      {[...pending, ...tasks.filter(t => !pending.includes(t))].map(t => <article key={t.punishmentId} style={{paddingBlock:10, borderTop:"1px solid #dae5ed"}}>
+      {[...pending, ...tasks.filter(t => !pending.includes(t))].map(t => <article key={t.punishmentId} className={pending.includes(t) ? "needs-action" : ""}>
         <strong>{t.infractionName}{!student && " · " + t.studentEmail}</strong>
         <div>{labels[t.state]} · Office referral {t.officeStatus.toLowerCase()}</div>
         {!student && <small>Office ID {t.officeId}</small>}
@@ -55,6 +57,7 @@ export default function ReflectionTasks({ student = false, onCount }: { student?
           {!student && t.state === "SUBMITTED" ? "Review reflection" : "View reflection"}
         </Button></div>
       </article>)}
+      </div>
     </details>
     {selected && (student ? <Dialog open fullWidth maxWidth="sm" onClose={close}>
       <DialogTitle>My reflection</DialogTitle>

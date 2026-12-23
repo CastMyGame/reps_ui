@@ -1,3 +1,4 @@
+import "./review.css";
 import React, { useEffect, useRef, useState } from "react";
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from "@mui/material";
 import { AssignmentTemplate } from "../../../types/assignments";
@@ -55,7 +56,8 @@ export default function AssignmentStaffReview({ id, onClose, onSaved, onResolve 
       {view.work.restorativeResolution && <p>Resolved through restorative conversation by {view.work.restorativeResolution.teacherEmail}
         {" · "}{new Date(view.work.restorativeResolution.resolvedAt).toLocaleString()}. {view.work.restorativeResolution.reason}</p>}
       {view.canResolveRestoratively && onResolve && <Button type="button" disabled={busy} onClick={onResolve}>Resolve through restorative conversation</Button>}
-      {view.work.template?.questions?.map(q => <article key={q.id}><h4>{q.prompt}</h4><p>{view.work.answers[q.id]?.text ||
+      {!!view.work.template?.questions?.length && <h3>Student responses</h3>}
+      {view.work.template?.questions?.map(q => <article className="review-response" key={q.id}><h4>{q.prompt}</h4><p>{view.work.answers[q.id]?.text ||
         view.work.answers[q.id]?.optionIds?.map(id => q.options?.find(o => o.id === id)?.label || id).join(", ") || "No answer saved"}</p>
         {view.work.answers[q.id]?.retryText && <p>Retry: {view.work.answers[q.id].retryText}</p>}</article>)}
       {view.work.submissions?.map(s => <details key={s.id}><summary>{s.outcome} · {s.reviewer && s.reviewedAt ? s.reviewer + " · " + new Date(s.reviewedAt).toLocaleString() : s.submittedAt}</summary>
@@ -63,9 +65,10 @@ export default function AssignmentStaffReview({ id, onClose, onSaved, onResolve 
         {s.feedback && <p>Feedback: {s.feedback}</p>}
       </details>)}
       {view.available && view.work.state === "SUBMITTED" && <>
-        <label>Review feedback (visible to student, optional for approval)<textarea aria-label="Review feedback" value={feedback} onChange={e => setFeedback(e.target.value)} disabled={busy} maxLength={2000} /></label>
+        <label className="review-field">Feedback to student (optional)<textarea rows={5} aria-describedby="review-help" value={feedback} onChange={e => setFeedback(e.target.value)} disabled={busy} maxLength={2000} /></label>
+        <p id="review-help">The student can read this feedback. Include a suggestion when requesting a revision.</p>
         <button type="button" disabled={busy} onClick={() => void change("review", { decision: "ACCEPT", feedback })}>{view.work.template?.level === 4 ? "Approve reflection" : "Accept and close assignment"}</button>{" "}
-        <button type="button" disabled={busy || !feedback.trim()} onClick={() => void change("review", { decision: "REJECT", feedback })}>Reject for revision</button>
+        <button type="button" disabled={busy || !feedback.trim()} onClick={() => void change("review", { decision: "REJECT", feedback })}>Request revision</button>
       </>}
       {!view.available && ["OPEN", "PENDING"].includes(view.caseStatus) && <>
         {catalogError && <p role="alert">{catalogError}</p>}

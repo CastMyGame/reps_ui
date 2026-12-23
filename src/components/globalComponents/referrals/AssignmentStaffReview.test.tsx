@@ -14,8 +14,8 @@ beforeEach(()=>{
 });
 test("staff sees answers and must give rejection feedback",async()=>{
   change.mockResolvedValue(fixture());const saved=jest.fn();render(<AssignmentStaffReview id="case" onClose={jest.fn()} onSaved={saved} />);
-  expect(await screen.findByText("Student response")).toBeInTheDocument();const reject=screen.getByRole("button",{name:"Reject for revision"});expect(reject).toBeDisabled();
-  fireEvent.change(screen.getByLabelText("Review feedback"),{target:{value:"Explain the impact"}});fireEvent.click(reject);
+  expect(await screen.findByText("Student response")).toBeInTheDocument();const reject=screen.getByRole("button",{name:"Request revision"});expect(reject).toBeDisabled();
+  fireEvent.change(screen.getByLabelText("Feedback to student (optional)"),{target:{value:"Explain the impact"}});fireEvent.click(reject);
   await waitFor(()=>expect(change).toHaveBeenCalledWith("case","review",expect.objectContaining({version:2,decision:"REJECT",feedback:"Explain the impact"})));
   await waitFor(()=>expect(saved).toHaveBeenCalledTimes(1));expect(screen.getByRole("status")).toHaveTextContent("Notification delivery is tracked separately");
 });

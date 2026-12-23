@@ -32,9 +32,7 @@ const AdminOverviewPanel: React.FC<AdminOverviewProps> = ({ adminDto }) => {
     return itemDate > sevenDaysAgo;
   });
 
-  const notClosed = adminDto.officeReferrals.filter(
-    (x) => x.status !== "CLOSED"
-  );
+
 
   return (
     <div className="admin-overview-wrapper">
@@ -44,7 +42,7 @@ const AdminOverviewPanel: React.FC<AdminOverviewProps> = ({ adminDto }) => {
         </div>
       </div>
 
-      {notClosed.length > 0 && (
+      {adminDto.officeReferrals.length > 0 && (
         <div className="teacher-overview-first">
           <div className="custom-card">
             <OfficeReferrals data={adminDto.officeReferrals} />
