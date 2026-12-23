@@ -208,6 +208,6 @@ test("Level 4 shows privacy and help guidance and separates approval from office
   load.mockResolvedValue(view);
   render(<ViolationPage reflectionId="case" />);
   expect(await screen.findByText(/leave out private details/)).toBeInTheDocument();
-  expect(screen.getByText(/office handles the referral separately/)).toBeInTheDocument();
+  expect(screen.getByText(/administrator must record remediation/)).toBeInTheDocument();
   expect(screen.getByRole("textbox")).toBeDisabled();
 });

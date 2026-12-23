@@ -228,7 +228,7 @@ const OfficeReferrals: React.FC<OfficeReferralProps> = ({ data }) => {
         onClosed={() => {
           setClosedIds(previous => [...previous, selected]);
           setSelected(undefined);
-          setNotice("Office referral closed and remediation saved. Reflection status is unchanged.");
+          setNotice("Office referral closed and remediation saved.");
           window.dispatchEvent(new Event("reps:office-closed"));
         }} />}
     </>

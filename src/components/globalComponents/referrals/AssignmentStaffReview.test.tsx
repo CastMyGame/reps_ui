@@ -43,6 +43,6 @@ test("Level 4 approval records the reviewer without claiming office closure", as
   render(<AssignmentStaffReview id="case" onClose={jest.fn()} onSaved={jest.fn()} />);
   fireEvent.click(await screen.findByRole("button", {name:"Approve reflection"}));
   expect(await screen.findByText(/ACCEPTED.*admin@example.test/)).toBeInTheDocument();
-  expect(screen.getByRole("status")).toHaveTextContent("office decision is separate");
+  expect(screen.getByRole("status")).toHaveTextContent("Office closure requires approval");
   expect(change).toHaveBeenCalledWith("case","review",expect.objectContaining({decision:"ACCEPT",feedback:""}));
 });

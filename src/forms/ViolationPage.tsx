@@ -7,13 +7,14 @@ import GuidedAssignment from "./GuidedAssignment";
 
 interface ViolationProps {
   reflectionId?: string;
+  readOnlyHistory?: boolean;
   onReflectionSubmitted?: () => void;
   assignment?: TeacherReferral | OfficeReferral;
   onDirtyChange?: (dirty: boolean) => void;
   onSaveReady?: (save?: () => Promise<boolean>) => void;
   onReturnHome?: () => void;
 }
-const ViolationPage: React.FC<ViolationProps> = ({ reflectionId, onReflectionSubmitted, assignment, onDirtyChange, onSaveReady, onReturnHome }) => {
+const ViolationPage: React.FC<ViolationProps> = ({ readOnlyHistory, reflectionId, onReflectionSubmitted, assignment, onDirtyChange, onSaveReady, onReturnHome }) => {
   const id = reflectionId ?? (assignment && isTeacherReferral(assignment) ? assignment.punishmentId : undefined);
   const [view, setView] = useState<AssignmentView>();
   const [answers, setAnswers] = useState<Record<string, WorkAnswer>>({});
@@ -45,7 +46,7 @@ const ViolationPage: React.FC<ViolationProps> = ({ reflectionId, onReflectionSub
       if (saved.guided) return;
       setQuestionId(saved.work.currentQuestionId || saved.work.template?.questions?.[0]?.id);
       let draft: { answers: Record<string, WorkAnswer>; questionId?: string; version: number } | undefined;
-      try { draft = JSON.parse(sessionStorage.getItem(draftKey) || "null"); } catch { /* Invalid local cache is ignored. */ }
+      try { if (!readOnlyHistory) draft = JSON.parse(sessionStorage.getItem(draftKey) || "null"); } catch { /* Invalid local cache is ignored. */ }
       if (draft && draft.version === saved.work.version && saved.caseStatus === "OPEN") {
         setAnswers(draft.answers); setQuestionId(draft.questionId); setDirty(true);
         setError("An unsaved draft was recovered from this tab. Save it before leaving.");
@@ -55,7 +56,7 @@ const ViolationPage: React.FC<ViolationProps> = ({ reflectionId, onReflectionSub
       } else { setAnswers(saved.work.answers || {}); setDirty(false); }
     }).catch(e => { if (active) setError(`Could not load this assignment. ${assignmentError(e)}`); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [id, draftKey, reload]);
+  }, [id, draftKey, reload, readOnlyHistory]);
 
   useEffect(() => {
     if (error && focusSubmissionError.current) {
@@ -74,7 +75,7 @@ const ViolationPage: React.FC<ViolationProps> = ({ reflectionId, onReflectionSub
   }, [dirty, answers, questionId, draftKey, view]);
 
   const save = async (operation = "save", nextQuestionId = questionId) => {
-    if (!id || !view || locked.current || conflicted) return false;
+    if (readOnlyHistory || !id || !view || locked.current || conflicted) return false;
     locked.current = true; setBusy(true); setSubmissionPending(operation === "submit"); setError("");
     const generation = edit.current;
     try {
@@ -138,7 +139,7 @@ const ViolationPage: React.FC<ViolationProps> = ({ reflectionId, onReflectionSub
   const index = Math.max(0, questions.findIndex(q => q.id === questionId));
   const question = questions[index];
   const answer = answers[question?.id] || {};
-  const readOnly = submissionPending || conflicted || view.caseStatus !== "OPEN";
+  const readOnly = readOnlyHistory || submissionPending || conflicted || view.caseStatus !== "OPEN";
   return <div className="form-container-violation" style={{ width: "100%" }}>
     <h1>{view.work.template?.infractionName} — Level {view.work.template?.level}</h1>
     {view.work.template?.level === 4 && <p>Your teacher or a school administrator will review your answers. They may need to share concerns to keep people safe. You can leave out private details. If you need help, ask a trusted staff member or write “I’d like to talk with someone.”</p>}
@@ -153,7 +154,7 @@ const ViolationPage: React.FC<ViolationProps> = ({ reflectionId, onReflectionSub
     }}>Reload saved assignment</button>}
     {view.work.feedback && <p><strong>Staff feedback:</strong> {view.work.feedback}</p>}
     {view.work.state === "SUBMITTED" && <p role="status">Assignment submitted. Your work is saved and awaiting staff review.</p>}
-    {view.work.state === "COMPLETED" && view.caseStatus === "CLOSED" && <p role="status">{view.work.template?.level === 4 ? "Reflection approved. The office handles the referral separately." : "Assignment complete. The referral is closed."}</p>}
+    {view.work.state === "COMPLETED" && view.caseStatus === "CLOSED" && <p role="status">{view.work.template?.level === 4 ? "Reflection approved. An administrator must record remediation to close the referral." : "Assignment complete. The referral is closed."}</p>}
     {question && <form onSubmit={event => { event.preventDefault(); void save("submit"); }}>
       <label>Question <select aria-label="Question" value={question.id} disabled={readOnly || busy} onChange={event => {
         edit.current++; setQuestionId(event.target.value); setDirty(true);
