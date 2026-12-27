@@ -196,6 +196,7 @@ const GlobalPunishmentPanel: React.FC<GlobalPunishmentProps> = ({
     { value: "OPEN", label: "Open" },
     { value: "CLOSED", label: "Closed" },
     { value: "PENDING", label: "Pending" },
+    { value: "CFR", label: "CFR · Repeat incidents" },
     { value: "FTC", label: "Failure to Complete Work" },
     { value: "REFERRAL", label: "Referral" },
   ];
@@ -556,7 +557,7 @@ const GlobalPunishmentPanel: React.FC<GlobalPunishmentProps> = ({
                         }}
                       >
                         <div className={`status-tag ${statusClass}`}>
-                          {x.punishment.status}
+                          {x.punishment.status === "CFR" ? "CFR · Repeat incident (no new assignment)" : x.punishment.status}
                         </div>
                         {resolution && <div><strong>Staff resolution</strong>
                           <div>{resolution.teacherEmail}</div>

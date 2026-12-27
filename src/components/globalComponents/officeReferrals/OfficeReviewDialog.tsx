@@ -107,6 +107,9 @@ export default function OfficeReviewDialog({ id, dismiss, onClosed }: {
         </li>)}</ul> : <p>No linked intervention history available.</p>}
         <h3>Reflection review</h3>
         <p>{review.reflectionStatus ? "Status: " + state(review.reflectionStatus) : "No linked reflection available."}</p>
+        {review.reflectionStatus?.startsWith("OPTIONAL_") && <p>Optional reflection. You can resolve this incident independently.</p>}
+        {review.reflectionStatus === "OPTIONAL_SUBMITTED" && review.reflectionCaseId &&
+          <Button onClick={() => setReviewing(true)}>Review optional reflection</Button>}
         {review.reviews?.map((entry, index) => <div key={index}>
           <p>{state(entry.outcome)} · {display(entry.reviewer)} · {new Date(entry.reviewedAt).toLocaleString()}</p>
           <p>Feedback to student: {entry.feedback || "None recorded"}</p>

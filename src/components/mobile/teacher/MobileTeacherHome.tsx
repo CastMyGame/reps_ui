@@ -47,7 +47,7 @@ const MobileTeacherHome = () => {
   const teacherName = overview.teacher?.firstName || sessionStorage.getItem("userName") || "Teacher";
   const classCount = overview.teacher?.classes?.length ?? 0;
   const recentShoutOutCount = overview.shoutOutsResponse?.length ?? 0;
-  const openReferralCount = [...(overview.writeUpResponse ?? []), ...(overview.officeReferrals ?? [])].filter((item) => item.status !== "CLOSED").length;
+  const openReferralCount = [...(overview.writeUpResponse ?? []), ...(overview.officeReferrals ?? [])].filter((item) => item.status !== "CLOSED" && item.status !== "CFR").length;
   const taskCount = (overview.punishmentResponse ?? []).filter((item) => item.status === "PENDING" && item.infractionLevel === "3").length;
 
   return <MobileTeacherShell title="Teacher home">
