@@ -29,7 +29,7 @@ const MobileAdminHome = () => {
   }, []);
 
   const openOfficeReferrals = useMemo(() => overview?.officeReferrals.filter((item) => item.status !== "CLOSED").length ?? 0, [overview]);
-  const openTeacherReferrals = useMemo(() => overview?.punishmentResponse.filter((item) => item.status !== "CLOSED").length ?? 0, [overview]);
+  const openTeacherReferrals = useMemo(() => overview?.punishmentResponse.filter((item) => item.status === "OPEN" || item.status === "PENDING").length ?? 0, [overview]);
   const schoolName = overview?.school?.schoolName || sessionStorage.getItem("schoolName") || "Your school";
   const adminName = overview?.teacher?.firstName || sessionStorage.getItem("userName") || "Administrator";
 

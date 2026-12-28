@@ -21,3 +21,22 @@ test("only active submissions count and closed exceptions are confined to histor
   fireEvent.click(screen.getByText("Reflection history"));
   expect(await screen.findByText(/Closed without approval/)).toBeVisible();
 });
+
+test("optional offers remain available after office closure without adding required work", async () => {
+  (api.get as jest.Mock).mockResolvedValue({ data: [{ punishmentId:"offer", officeId:"done", optional:true,
+    studentEmail:"student@example.test", officeStatus:"CLOSED", state:"OFFERED", version:0 }] });
+  const count = jest.fn();
+  render(<ReflectionTasks student onCount={count} />);
+  expect(await screen.findByText("Accept reflection")).toBeVisible();
+  expect(screen.getByText("Decline reflection")).toBeVisible();
+  expect(count).toHaveBeenCalledWith(0);
+  expect(screen.queryByText("Dismiss unstarted offer")).toBeNull();
+});
+
+test("optional submissions remain reviewable after office closure", async () => {
+  (api.get as jest.Mock).mockResolvedValue({data:[{punishmentId:"submitted",officeId:"closed",
+    optional:true,officeStatus:"CLOSED",state:"SUBMITTED",version:2}]});
+  render(<ReflectionTasks />);
+  expect(await screen.findByText("Review reflection")).toBeVisible();
+  expect(screen.queryByText("Dismiss unstarted offer")).toBeNull();
+});

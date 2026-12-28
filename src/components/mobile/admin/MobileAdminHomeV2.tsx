@@ -21,7 +21,7 @@ const MobileAdminHomeV2 = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   useEffect(() => { get("DTO/v1/AdminOverviewData").then(setOverview).catch(() => setError("We could not load the school overview. Please try again.")).finally(() => setLoading(false)); }, []);
-  const openReferrals = useMemo(() => overview?.punishmentResponse.filter((item) => item.status !== "CLOSED" && item.infractionName !== "Positive Behavior Shout Out!").length ?? 0, [overview]);
+  const openReferrals = useMemo(() => overview?.punishmentResponse.filter((item) => ["OPEN", "PENDING"].includes(item.status) && item.infractionName !== "Positive Behavior Shout Out!").length ?? 0, [overview]);
   const shoutOuts = overview?.shoutOutsResponse?.length ?? 0;
   const schoolName = overview?.school?.schoolName || sessionStorage.getItem("schoolName") || "Your school";
   const adminName = overview?.teacher?.firstName || sessionStorage.getItem("userName") || "Administrator";

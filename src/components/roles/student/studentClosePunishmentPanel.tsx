@@ -94,7 +94,7 @@ const StudentClosedPunishmentPanel: React.FC<StudentClosedProps> = ({ listOfPuni
                     {x.infractionLevel}
                   </TableCell>
                   <TableCell style={{ fontSize: "1.5rem" }}>
-                    {x.status}
+                    {x.status === "CFR" ? "CFR · Repeat incident (no new assignment)" : x.status}
                   </TableCell>
                 </TableRow>
               ))
