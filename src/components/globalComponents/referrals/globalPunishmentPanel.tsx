@@ -497,7 +497,7 @@ const GlobalPunishmentPanel: React.FC<GlobalPunishmentProps> = ({
                   return (
                     <TableRow key={key.valueOf()}>
                       <TableCell>
-                        {!['Positive Behavior Shout Out!', 'Behavioral Concern', 'Academic Concern', 'Failure to Complete Work'].includes(x.punishment.infractionName) && <button type="button" onClick={() => setAssignmentCase(x.punishment.punishmentId)}>Assignment work</button>}
+                        {x.punishment.status !== "CFR" && !['Positive Behavior Shout Out!', 'Behavioral Concern', 'Academic Concern', 'Failure to Complete Work'].includes(x.punishment.infractionName) && <button type="button" onClick={() => setAssignmentCase(x.punishment.punishmentId)}>Assignment work</button>}
                         <div style={{ display: "flex", alignItems: "center" }}>
                           <AccountCircleIcon
                             style={{

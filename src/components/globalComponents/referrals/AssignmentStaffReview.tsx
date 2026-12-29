@@ -23,7 +23,7 @@ export default function AssignmentStaffReview({ id, readOnlyHistory, onClose, on
   const pending = useRef<{ key: string; command: WorkCommand }>();
   useEffect(() => {
     let active = true;
-    loadAssignment(id).then(v => { if (active) { setView(v); setFeedback(v.work.template?.level === 4 ? "" : v.work.feedback || ""); } }).catch(e => { if(active) setError(assignmentError(e)); }).finally(() => { if(active) setLoading(false); });
+    loadAssignment(id).then(v => { if (active) { setView(v); setTemplateId(v.recovery?.originalId || ""); setFeedback(v.work.template?.level === 4 ? "" : v.work.feedback || ""); } }).catch(e => { if(active) setError(assignmentError(e)); }).finally(() => { if(active) setLoading(false); });
     Promise.all([api.get<AssignmentTemplate[]>("/assignments/v1/templates"), canCustomizeAssignments().catch(() => false)])
       .then(([r, enabled]) => { if(active) setTemplates(enabled ? r.data : r.data.filter(t => t.createdBySystem && !t.createdByUserId && !t.schoolId)); })
       .catch(() => { if(active) setCatalogError("Template catalog could not be loaded. Close and reopen this panel to retry."); });
@@ -37,7 +37,7 @@ export default function AssignmentStaffReview({ id, readOnlyHistory, onClose, on
     if (pending.current?.key !== key) pending.current = { key, command: { version: view.work.version, actionId: crypto.randomUUID(), ...details } };
       const saved = await changeAssignment(id, operation, pending.current.command);
       setView(saved); pending.current = undefined;
-      setMessage(operation === "bind" ? "Assignment attached. Existing case history was preserved." : saved.work.template?.level === 4 ? "Review saved. Office closure requires approval and administrator remediation." : "Review saved. Notification delivery is tracked separately.");
+      setMessage(operation === "bind" ? "Fresh attempt attached. Prior responses and history were preserved." : saved.work.template?.level === 4 ? "Review saved. Office closure requires approval and administrator remediation." : "Review saved. Notification delivery is tracked separately.");
       onSaved();
     } catch (e) { setError(assignmentError(e)); }
     finally { lock.current = false; setBusy(false); }
@@ -60,8 +60,8 @@ export default function AssignmentStaffReview({ id, readOnlyHistory, onClose, on
       {view.work.template?.questions?.map(q => <article className="review-response" key={q.id}><h4>{q.prompt}</h4><p>{view.work.answers[q.id]?.text ||
         view.work.answers[q.id]?.optionIds?.map(id => q.options?.find(o => o.id === id)?.label || id).join(", ") || "No answer saved"}</p>
         {view.work.answers[q.id]?.retryText && <p>Retry: {view.work.answers[q.id].retryText}</p>}</article>)}
-      {view.work.submissions?.map(s => <details key={s.id}><summary>{s.outcome} · {s.reviewer && s.reviewedAt ? s.reviewer + " · " + new Date(s.reviewedAt).toLocaleString() : s.submittedAt}</summary>
-        {Object.entries(s.answers || {}).map(([key, answer]) => <p key={key}>{(s.template || view.work.template)?.questions?.find(q => q.id === key)?.prompt || key}: {answer.text || answer.optionIds?.map(id => (s.template || view.work.template)?.questions?.find(q => q.id === key)?.options?.find(o => o.id === id)?.label || id).join(", ")}</p>)}
+      {view.work.submissions?.map(s => <details key={s.id}><summary>{s.outcome}{!s.template && " · Original question wording unavailable"} · {s.reviewer && s.reviewedAt ? s.reviewer + " · " + new Date(s.reviewedAt).toLocaleString() : s.submittedAt}</summary>
+        {Object.entries(s.answers || {}).map(([key, answer]) => <p key={key}>{s.template?.questions?.find(q => q.id === key)?.prompt || key}: {answer.text || answer.optionIds?.map(id => s.template?.questions?.find(q => q.id === key)?.options?.find(o => o.id === id)?.label || id).join(", ")}</p>)}
         {s.feedback && <p>Feedback: {s.feedback}</p>}
       </details>)}
       {!readOnlyHistory && view.available && view.work.state === "SUBMITTED" && <>
@@ -70,15 +70,21 @@ export default function AssignmentStaffReview({ id, readOnlyHistory, onClose, on
         <button type="button" disabled={busy} onClick={() => void change("review", { decision: "ACCEPT", feedback })}>{view.work.template?.level === 4 ? "Approve reflection" : "Accept and close assignment"}</button>{" "}
         <button type="button" disabled={busy || !feedback.trim()} onClick={() => void change("review", { decision: "REJECT", feedback })}>Request revision</button>
       </>}
-      {!readOnlyHistory && !view.available && ["OPEN", "PENDING"].includes(view.caseStatus) && <>
+      {!readOnlyHistory && !view.available && view.recovery && view.caseStatus === "OPEN" && <>
         {catalogError && <p role="alert">{catalogError}</p>}
         <p>Attach the intended active template for this infraction and level. This is an explicit staff action; no automatic replacement is made.</p>
         <label>Template<select aria-label="Template" value={templateId} onChange={e => setTemplateId(e.target.value)} disabled={busy}>
-          <option value="">Choose the intended assignment</option>{templates.filter(t => t.active !== false).map(t => <option key={t.id} value={t.id}>{t.infractionName} · level {t.level} · {t.name || t.id}</option>)}
+          <option value="">Choose the intended assignment</option>
+          {view.recovery.originalId && <option value={view.recovery.originalId}>Original reference · {view.recovery.originalId}</option>}
+          {view.recovery.releaseId && view.recovery.releaseId !== view.recovery.originalId &&
+            <option value={view.recovery.releaseId}>Active REPS curriculum · {view.recovery.releaseId}</option>}
+          {templates.filter(t => t.active !== false && t.id !== view.recovery?.originalId &&
+            t.infractionName === view.recovery?.category && String(t.level) === view.recovery?.level).map(t => <option key={t.id} value={t.id}>{t.infractionName} · level {t.level} · {t.name || t.id}</option>)}
         </select></label>
+        <p>{view.recovery.category} · Level {view.recovery.level}. This starts a fresh attempt. Earlier answers and grades stay in history and cannot count toward the new attempt.</p>
         <label>Recovery explanation<textarea aria-label="Recovery explanation" value={feedback} onChange={e => setFeedback(e.target.value)} disabled={busy} maxLength={2000} /></label>
         <label><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} disabled={busy} />I verified this assignment and authorize recovery. Existing descriptions and submission history will be preserved.</label>
-        <button type="button" disabled={busy || !templateId || !confirmed || ((view.recoveryRequired || view.caseStatus === "PENDING") && !feedback.trim())} onClick={() => void change("bind", { templateId, confirmRestart: true, feedback })}>Attach assignment</button>
+        <button type="button" disabled={busy || !templateId || !confirmed || !feedback.trim()} onClick={() => void change("bind", { templateId, confirmRestart: true, feedback })}>Attach assignment</button>
       </>}
     </>}
     </DialogContent>

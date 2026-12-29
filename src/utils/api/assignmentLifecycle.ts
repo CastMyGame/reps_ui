@@ -7,7 +7,7 @@ export interface AssignmentWork {
   restorativeResolution?: { teacherEmail: string; resolvedAt: string; reason: string };
   submissions: { id: string; submittedAt?: string; outcome: string; answers: Record<string, WorkAnswer>; template?: AssignmentTemplate; reviewer?: string; feedback?: string; reviewedAt?: string }[];
 }
-export interface AssignmentView { caseId: string; caseStatus: string; available: boolean; recoveryRequired: boolean; work: AssignmentWork;
+export interface AssignmentView { recovery?: {category:string;level:string;originalId?:string;releaseId?:string}; caseId: string; caseStatus: string; available: boolean; recoveryRequired: boolean; work: AssignmentWork;
   originalRecord?: string[]; legacyAnswerHistory?: Record<string, string[]>; guided?: GuidedView; canResolveRestoratively?: boolean; }
 export type GuidedStep = "PRIMARY" | "CORRECTIVE" | "EXPLANATION" | "ADVANCE" | "FAILED" | "PASSED";
 export type GuidedAction = "answer" | "advance" | "observe" | "pause" | "retry";

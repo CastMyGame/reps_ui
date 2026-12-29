@@ -25,10 +25,12 @@ test("authorization denial never claims review success",async()=>{
   expect(await screen.findByRole("alert")).toHaveTextContent("permission");expect(saved).not.toHaveBeenCalled();expect(screen.queryByRole("status")).not.toBeInTheDocument();
 });
 test("legacy recovery requires intended template, reason, and explicit staff confirmation",async()=>{
-  const view:any=fixture();view.available=false;view.recoveryRequired=true;view.caseStatus="OPEN";view.work={version:0,state:"UNAVAILABLE",answers:{},submissions:[],unavailableReason:"Legacy progress needs staff recovery"};load.mockResolvedValue(view);change.mockResolvedValue(view);
+  const view:any=fixture();view.available=false;view.recovery={category:"Horseplay",level:"1",releaseId:"reps:curriculum:test:HP1"};view.recoveryRequired=true;view.caseStatus="OPEN";view.work={version:0,state:"UNAVAILABLE",answers:{},submissions:[],unavailableReason:"Legacy progress needs staff recovery"};load.mockResolvedValue(view);change.mockResolvedValue(view);
   render(<AssignmentStaffReview id="case" onClose={jest.fn()} onSaved={jest.fn()} />);const attach=await screen.findByRole("button",{name:"Attach assignment"});expect(attach).toBeDisabled();
   await screen.findByRole("option",{name:/Horseplay/});fireEvent.change(screen.getByLabelText("Template"),{target:{value:"original"}});
   expect(screen.queryByRole("option",{name:/Custom template/})).not.toBeInTheDocument();
+  expect(screen.getByRole("option",{name:/Active REPS curriculum/})).toHaveValue("reps:curriculum:test:HP1");
+  expect(screen.getByText(/starts a fresh attempt/)).toBeVisible();
   fireEvent.click(screen.getByRole("checkbox"));expect(attach).toBeDisabled();fireEvent.change(screen.getByLabelText("Recovery explanation"),{target:{value:"Confirmed with student and teacher"}});fireEvent.click(attach);
   await waitFor(()=>expect(change).toHaveBeenCalledWith("case","bind",expect.objectContaining({templateId:"original",confirmRestart:true,feedback:"Confirmed with student and teacher"})));
   await screen.findByRole("status");
@@ -45,4 +47,14 @@ test("Level 4 approval records the reviewer without claiming office closure", as
   expect(await screen.findByText(/ACCEPTED.*admin@example.test/)).toBeInTheDocument();
   expect(screen.getByRole("status")).toHaveTextContent("Office closure requires approval");
   expect(change).toHaveBeenCalledWith("case","review",expect.objectContaining({decision:"ACCEPT",feedback:""}));
+});
+
+test("history with no snapshot never borrows wording from the replacement",async()=>{
+  const view:any=fixture();
+  view.work.submissions=[{id:"prior",outcome:"RECOVERED_DRAFT",answers:{q1:{text:"Original response"}}}];
+  load.mockResolvedValue(view);
+  render(<AssignmentStaffReview id="case" onClose={jest.fn()} onSaved={jest.fn()} />);
+  expect(await screen.findByText(/Original question wording unavailable/)).toBeInTheDocument();
+  expect(screen.getByText("q1: Original response")).toBeInTheDocument();
+  expect(screen.queryByText("Reflect: Original response")).toBeNull();
 });
