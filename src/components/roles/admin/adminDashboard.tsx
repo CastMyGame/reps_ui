@@ -115,7 +115,7 @@ const AdminDashboard = () => {
             </Alert>
           </Snackbar>
 
-          <NavigationAdmin
+          <NavigationAdmin panel={panelName}
             toggleNotificationDrawer={toggleNotificationDrawer}
             setModalType={setModalType}
             setPanelName={setPanelName}

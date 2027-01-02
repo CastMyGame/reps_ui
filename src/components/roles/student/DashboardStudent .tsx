@@ -6,7 +6,7 @@ import StudentClosedPunishmentPanel from "src/components/roles/student/studentCl
 import StudentOpenPunishmentPanel from "src/components/roles/student/studentOpenPunishmentPanel";
 import ShoutOutWidget from "src/components/globalComponents/shoutOutWidget";
 import TotalPositivePoints from "src/components/globalComponents/users/positivePointsComponents";
-import Card from "@mui/material/Card";
+import "./studentOverview.css";
 import ViolationPage from "src/forms/ViolationPage";
 import { get, handleLogout } from "../../../utils/api/api";
 import LoadingWheelPanel from "src/components/roles/student/LoadingWheelPanel";
@@ -18,6 +18,8 @@ import { OfficeReferral, TeacherReferral } from "src/types/responses";
 import { School, Student } from "src/types/school";
 import { ZoomableCard } from "src/helperComponents/displayHelpers";
 
+import { studentRows } from "./studentRows";
+
 const StudentDashboard = () => {
   const [assignmentDirty, setAssignmentDirty] = useState(false);
   const saveAssignment = useRef<(() => Promise<boolean>)>();
@@ -28,7 +30,7 @@ const StudentDashboard = () => {
   };
   const [loggedIn, setLoggedIn] = useState(true);
   const [punishments, setPunishments] = useState<TeacherReferral[]>([]);
-  const [referrals, setReferrals] = useState([]);
+  const [referrals, setReferrals] = useState<OfficeReferral[]>([]);
   const [modalType, setModalType] = useState("");
   const [, setIsDropdownOpen] = useState("");
   const [openNotificationDrawer, setOpenNotificationDrawer] = useState(false);
@@ -51,10 +53,11 @@ const StudentDashboard = () => {
     const fetchData = async () => {
       try {
         const response = await get(`DTO/v1/StudentOverviewData`);
-        setPunishments(response.punishments);
+        const email = sessionStorage.getItem("email");
+        setPunishments(studentRows<TeacherReferral>(response.punishments, email));
         setStudentDetails(response.student);
         setSchool(response.school);
-        setReferrals(response.officeReferrals);
+        setReferrals(studentRows<OfficeReferral>(response.officeReferrals, email));
       } catch (err) {
         console.error(err);
       }
@@ -82,7 +85,7 @@ const StudentDashboard = () => {
           <ContactUsModal setContactUsDisplayModal={setModalType} />
         )}
 
-        <NavigationStudent
+        <NavigationStudent panel={panelName}
           setPanelName={(panel: any) => { void leaveAssignment(() => setPanelName(panel)); }}
           setDropdown={setIsDropdownOpen}
           setLogin={() => { void leaveAssignment(handleLogout); }}
@@ -106,82 +109,42 @@ const StudentDashboard = () => {
           </div>
         ) : (
           <>
-            <div
-              className="student-overview"
-              style={{
-                display: panelName === "startAssignment" ? "none" : "",
-              }}
-            >
-              <div className="student-overview-first">
-                <Card variant="outlined">
-                  <ReflectionTasks student />
-          <ShoutOutWidget listOfPunishments={punishments} />
-                </Card>
-              </div>
-              <div className="student-overview-second">
-                <Card
-                  variant="outlined"
-                  sx={{
-                    borderRadius: 3,
-                    boxShadow: 2,
-                    padding: 3,
-                    backgroundColor: "#f9fafb",
-                    display: "flex",
-                    flexDirection: "column",
-                    justifyContent: "center",
-                    alignItems: "center",
-                    height: "200px",
-                  }}
-                >
-                  <ZoomableCard title="Total Positive Points">
-                    <TotalPositivePoints
-                      data={studentDetails}
-                      school={school}
-                    />
-                  </ZoomableCard>
-                </Card>
-              </div>
-            </div>
-            {panelName === "openAssignments" && (
-              <div className="student-overview">
-                <div className="student-overview-first">
-                  <Card
-                    style={{ minHeight: "200px", minWidth: "800px" }}
-                    variant="outlined"
-                  >
-                    <ZoomableCard
-                      title="Referrals Over Time"
-                      className="student-referrals-by-week-card"
-                    >
-                      <StudentReferralsByWeek data={punishments} />
-                    </ZoomableCard>
-                  </Card>
-                </div>
-                <div className="student-overview-first">
-                  <Card
-                    style={{ minHeight: "200px", minWidth: "800px" }}
-                    variant="outlined"
-                  >
-                    <ZoomableCard
-                      title="Referrals by Behavior"
-                      className="student-referrals-pie-card"
-                    >
-                      <StudentReferralsPieChart data={punishments} />
-                    </ZoomableCard>
-                  </Card>
-                </div>
-              </div>
-            )}
-            <div style={guided ? undefined : { height: "80vh" }} className={guided ? "guided-assignment-panel" : "student-panel"}>
+            <div className={guided ? "guided-assignment-panel" : "student-panel"}>
               {panelName === "closedAssignments" && (
                 <StudentClosedPunishmentPanel listOfPunishments={punishments} />
               )}
               {panelName === "openAssignments" && (
-                <StudentOpenPunishmentPanel
-                  listOfReferrals={referrals}
-                  listOfPunishments={punishments}
-                  handleStartAssignment={handleStartAssignment}
-                />
+                <main className="student-summary">
+                  <section aria-label="Open assignments">
+                    <StudentOpenPunishmentPanel listOfReferrals={referrals}
+                      listOfPunishments={punishments} handleStartAssignment={handleStartAssignment} />
+                    <ReflectionTasks student />
+                  </section>
+                  <div className="student-highlights">
+                    <section className="student-balance">
+                      <ZoomableCard title="Total Positive Points">
+                        <TotalPositivePoints data={studentDetails} school={school} />
+                      </ZoomableCard>
+                    </section>
+                    <section aria-label="Positive recognition">
+                      <ShoutOutWidget listOfPunishments={punishments} />
+                    </section>
+                  </div>
+                  <div className="student-reports">
+                    <section>
+                      <h3>Referrals Over Time</h3>
+                      {punishments.length ? <ZoomableCard title="Referrals Over Time">
+                        <StudentReferralsByWeek data={punishments} />
+                      </ZoomableCard> : <p>No referral history yet.</p>}
+                    </section>
+                    <section>
+                      <h3>Referral Breakdown</h3>
+                      <ZoomableCard title="Referral Breakdown">
+                        <StudentReferralsPieChart data={punishments} />
+                      </ZoomableCard>
+                    </section>
+                  </div>
+                </main>
               )}
               {panelName === "startAssignment" && selectAssignmentToStart && (
                 <ViolationPage assignment={selectAssignmentToStart} onDirtyChange={setAssignmentDirty} onSaveReady={registerSave}

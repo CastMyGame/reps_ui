@@ -81,6 +81,7 @@ export const Top5TeacherRatioTable: React.FC<Top5Props> = ({
       <h3 style={{ textAlign: "center" }}>Most Positive</h3>
       <div className="ag-theme-quartz">
         <AgGridReact
+          defaultColDef={{ flex: 1, wrapHeaderText: true, autoHeaderHeight: true, wrapText: true, autoHeight: true }}
           rowData={mostPositiveRowData}
           columnDefs={colDefs as ColDef[]}
           domLayout="autoHeight"

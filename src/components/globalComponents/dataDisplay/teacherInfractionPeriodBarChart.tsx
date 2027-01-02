@@ -38,11 +38,15 @@ const TeacherInfractionOverPeriodBarChart: React.FC<
       trigger: "item",
     },
     legend: {
+      left: 6, right: 36,
+      itemGap: 7, itemWidth: 14,
       show: true,
       orient: "horizontal",
       top: "top",
     },
+    grid: { top: 110, left: 14, right: 18, bottom: 30, containLabel: true },
     xAxis: {
+      axisLabel: { hideOverlap: true, alignMinLabel: "left", alignMaxLabel: "right" },
       type: "category",
       show: false,
     },
@@ -118,7 +122,7 @@ const TeacherInfractionOverPeriodBarChart: React.FC<
   };
 
   return (
-    <ReactEcharts style={{ height: "40vh", width: "100%" }} option={option} />
+    <ReactEcharts style={{ height: "340px", width: "100%" }} option={option} />
   );
 };
 

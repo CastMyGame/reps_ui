@@ -87,6 +87,7 @@ export const Bottom4PositiveTeacherTable: React.FC<Bottom4Props> = ({
         style={{ textAlign: "center", marginBottom: "18px" }}
       >
         <AgGridReact
+          defaultColDef={{ flex: 1, wrapHeaderText: true, autoHeaderHeight: true, wrapText: true, autoHeight: true }}
           rowData={leastPositiveRowData}
           columnDefs={colDefs as ColDef<IncidentList>[]}
           domLayout="autoHeight"

@@ -98,6 +98,7 @@ export const WorseClassTable: React.FC<WorseClassProps> = ({
       </h3>
       <div className="ag-theme-alpine">
         <AgGridReact
+          defaultColDef={{ flex: 1, wrapHeaderText: true, autoHeaderHeight: true, wrapText: true, autoHeight: true }}
           rowData={sortedPeriods}
           columnDefs={columnDefs}
           domLayout="autoHeight"

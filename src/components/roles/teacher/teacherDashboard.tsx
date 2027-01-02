@@ -50,6 +50,7 @@ const TeacherDashboard = () => {
   const overviewRequest = useRef(0);
   const hasOverview = useRef(false);
   const [openNotificationDrawer, setOpenNotificationDrawer] = useState(false);
+  const [reviews, setReviews] = useState(0);
   const { panelName, setPanelName } = useDashboardPanel("/dashboard/teacher");
   const [enrollmentMode, setEnrollmentMode] = useState<EnrollmentMode>("existing");
   const [selectedClass, setSelectedClass] = useState<string>();
@@ -158,10 +159,12 @@ const TeacherDashboard = () => {
             whichDropdownOpen={isDropdownOpen}
             setLogin={handleLogout}
             teacherPanel={panelName}
+            reviews={reviews}
           />
         </div>
 
         <main className="header" aria-label="Teacher workspace">
+          <div hidden={panelName !== "levelThree"}><ReflectionTasks onCount={setReviews} /></div>
           {renderTeacherPanel()}
         </main>
 
@@ -205,7 +208,6 @@ const TeacherDashboard = () => {
               </button>
             </aside>
           )}
-          <ReflectionTasks />
           <TeacherOverviewPanel
             setPanelName={setPanelName}
             data={data}

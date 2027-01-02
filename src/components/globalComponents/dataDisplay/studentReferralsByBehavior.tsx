@@ -124,6 +124,8 @@ const StudentReferralsByWeek: React.FC<StudentReferralsProps> = ({ data }) => {
       trigger: "axis",
     },
     legend: {
+      left: 6, right: 36,
+      itemGap: 7, itemWidth: 14,
       data: [
         "Tardy",
         "Horseplay",
@@ -135,10 +137,10 @@ const StudentReferralsByWeek: React.FC<StudentReferralsProps> = ({ data }) => {
       ],
     },
     grid: {
-      left: "3%",
-      right: "3%",
+      top: 105,
+      left: 32,
+      right: 48,
       bottom: "10%",
-      top: "10%",
       containLabel: true,
     },
     toolbox: {
@@ -147,10 +149,11 @@ const StudentReferralsByWeek: React.FC<StudentReferralsProps> = ({ data }) => {
       },
     },
     xAxis: {
+      axisLabel: { hideOverlap: true },
       type: "category",
       boundaryGap: false,
       inverse: true,
-      data: xAxisData.reverse(), // Use the recalculated date ranges for the x-axis
+      data: [...xAxisData].reverse(), // Use the recalculated date ranges for the x-axis
     },
     yAxis: {
       type: "value",
@@ -162,7 +165,7 @@ const StudentReferralsByWeek: React.FC<StudentReferralsProps> = ({ data }) => {
     <div
       style={{
         width: "100%", // Makes the chart fit the container's width
-        height: "calc(50vh - 20px)", // Set a fixed height or use a percentage value (e.g., "50%")
+        height: "340px",
         overflow: "hidden", // Prevents overflow of the chart
       }}
     >

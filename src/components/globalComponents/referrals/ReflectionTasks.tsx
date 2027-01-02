@@ -29,7 +29,8 @@ export default function ReflectionTasks({ student = false, onCount }: { student?
     try {
       const result = await api.get<Task[]>("/assignments/v1/cases/reflections");
       const active = result.data.filter(t => t.optional || ["OPEN", "PENDING"].includes(t.officeStatus));
-      onCount?.(active.filter(t => !t.optional && ["ASSIGNED","REJECTED","IN_PROGRESS"].includes(t.state)).length);
+      onCount?.(student ? active.filter(t => !t.optional && ["ASSIGNED","REJECTED","IN_PROGRESS"].includes(t.state)).length
+        : active.filter(t => t.state === "SUBMITTED").length);
       setTasks(active);
       if (showHistory) {
         const past = await api.get<Task[]>("/assignments/v1/cases/reflections?history=true");
@@ -37,7 +38,7 @@ export default function ReflectionTasks({ student = false, onCount }: { student?
       }
       setFailed(false);
     } catch { setFailed(true); }
-  }, [onCount, showHistory]);
+  }, [student, onCount, showHistory]);
   useEffect(() => {
     void refresh();
     window.addEventListener("focus", refresh);

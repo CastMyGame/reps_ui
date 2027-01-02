@@ -340,20 +340,26 @@ test("teacher navigation retains account destinations, route actions and class c
       setPanelName={setPanelName} setModalType={setModalType} toggleNotificationDrawer={toggleNotificationDrawer}
       setDropdown={jest.fn()} setLogin={jest.fn()} />);
     expect(screen.getByRole("navigation")).toHaveClass("teacher-navigation");
+    const more = () => fireEvent.click(screen.getByRole("button", { name: "More" }));
+    more();
     expect(screen.getByRole("link", { name: /gmail settings/i })).toHaveAttribute("href", "/account/gmail");
     expect(screen.getByRole("link", { name: /student access/i })).toHaveAttribute("href", "/account/student-access");
     expect(screen.getByRole("link", { name: /email status/i })).toHaveAttribute("href", "/account/notifications");
     expect(screen.getByRole("button", { name: "Classes", exact: true }).closest("li")).toHaveAttribute("aria-current", "location");
-    fireEvent.keyDown(screen.getByRole("button", { name: "Edit Class Rosters" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("button", { name: "Classes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit Class Rosters" }));
     expect(setPanelName).toHaveBeenLastCalledWith("classUpdate");
     fireEvent.click(screen.getByRole("button", { name: "Overview" }));
     expect(setPanelName).toHaveBeenLastCalledWith("overview");
+    more();
     fireEvent.click(screen.getByRole("button", { name: "Assignment Templates" }));
     expect(setPanelName).toHaveBeenLastCalledWith("assignmentTemplates");
     fireEvent.click(screen.getByRole("button", { name: "My Tasks" }));
     expect(setPanelName).toHaveBeenLastCalledWith("levelThree");
+    more();
     fireEvent.click(screen.getByRole("button", { name: "Contact Us" }));
     expect(setModalType).toHaveBeenCalledWith("contact");
+    more();
     fireEvent.click(screen.getByRole("button", { name: "Detention/ISS List" }));
     expect(toggleNotificationDrawer).toHaveBeenCalledWith(true);
   } finally {

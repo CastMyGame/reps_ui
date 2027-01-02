@@ -63,22 +63,14 @@ export const IncidentByTeacherPieChart: React.FC<IncidentByTeacherPieProps> = ({
   );
 
   const option = {
-    title: {
-      text: "Total Referrals by Teacher",
-      left: "center",
-    },
     tooltip: {
       trigger: "item",
     },
-    legend: {
-      orient: "vertical",
-      align: "auto",
-      left: "left",
-      top: "10%",
-    },
+    legend: { type: "scroll", bottom: 4, left: 8, right: 8 },
     series: [
       {
         type: "pie",
+        stillShowZeroSum: false,
         radius: "65%",
         label: {
           show: false,
@@ -100,9 +92,9 @@ export const IncidentByTeacherPieChart: React.FC<IncidentByTeacherPieProps> = ({
     ],
   };
 
-  console.log("Incidents list", teachersWithIncidentsList);
+  if (!teachersWithIncidentsList.length) return <p role="status">No incidents this week.</p>;
 
   return (
-    <ReactEcharts style={{ height: "40vh", width: "100%" }} option={option} />
+    <ReactEcharts style={{ height: "340px", width: "100%" }} option={option} />
   );
 };

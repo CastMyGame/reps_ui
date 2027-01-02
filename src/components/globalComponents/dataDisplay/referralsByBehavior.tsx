@@ -162,6 +162,8 @@ export const ReferralByBehavior: React.FC<ReferralByBehaviorProps> = ({
       trigger: "axis",
     },
     legend: {
+      left: 6, right: 36,
+      itemGap: 7, itemWidth: 14,
       data: [
         "Behavioral Concern",
         "Disruptive Behavior",
@@ -174,8 +176,9 @@ export const ReferralByBehavior: React.FC<ReferralByBehaviorProps> = ({
       ],
     },
     grid: {
-      left: "3%",
-      right: "4%",
+      top: 105,
+      left: 32,
+      right: 48,
       bottom: "3%",
       containLabel: true,
     },
@@ -185,6 +188,7 @@ export const ReferralByBehavior: React.FC<ReferralByBehaviorProps> = ({
       },
     },
     xAxis: {
+      axisLabel: { hideOverlap: true },
       type: "category",
       boundaryGap: false,
       data: xAxisData, // Use the recalculated date ranges for the x-axis
@@ -199,13 +203,11 @@ export const ReferralByBehavior: React.FC<ReferralByBehaviorProps> = ({
     <div
       style={{
         width: "100%", // Makes the chart fit the container's width
-        height: "calc(50vh - 20px)", // Set a fixed height or use a percentage value (e.g., "50%")
-        overflow: "auto", // Prevents overflow of the chart
       }}
     >
       <ReactEcharts
         option={option}
-        style={{ width: "100%", height: "100%" }}
+        style={{ width: "100%", height: "340px" }}
         opts={{ renderer: "canvas" }}
       />
       <div
