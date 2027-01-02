@@ -9,27 +9,24 @@ interface StudentPieProps {
 const StudentReferralsPieChart: React.FC<StudentPieProps> = ({
   data = [],
 }) => {
+  if (!data.length) return <p role="status">No referrals to display yet.</p>;
   const counts = { punishments: 0, positiveShoutOuts: 0, behavioralConcerns: 0, academicConcerns: 0 };
   for (const referral of data) {
     counts[referralHistoryCategory(referral.infractionName)] += 1;
   }
 
   const option = {
-    title: {
-      text: "Referral Breakdown",
-      left: "center",
-    },
     tooltip: {
       trigger: "item",
     },
-    legend: {
-      orient: "vertical",
-      left: "left",
-    },
+    legend: { bottom: 4, left: 8, right: 8, itemWidth: 14, itemGap: 7 },
     series: [
       {
         type: "pie",
-        radius: "50%",
+        bottom: 70,
+        stillShowZeroSum: false,
+        label: { show: false },
+        radius: "65%",
         data: [
           { value: counts.behavioralConcerns, name: "Behavioral Concern" },
           { value: counts.academicConcerns, name: "Academic Concern" },

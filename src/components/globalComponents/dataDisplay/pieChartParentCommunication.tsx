@@ -42,22 +42,16 @@ export const PieChartParentCommunication: React.FC<
     tooltip: {
       trigger: "item",
     },
-    legend: {
-      orient: "vertical",
-      align: "auto",
-      left: "left",
-      top: "10%",
-    },
+    legend: { bottom: 4, left: 8, right: 8, itemWidth: 14 },
     series: [
       {
         type: "pie",
         stillShowZeroSum: false,
-        left: "20%",
-        bottom: "15%",
+        bottom: 70,
         label: {
           show: false,
         },
-        radius: "90%",
+        radius: "78%",
         data: [
           {
             value: numShoutout,
@@ -99,24 +93,11 @@ export const PieChartParentCommunication: React.FC<
     ],
   };
 
-  const fallbackOption = {
-    title: {
-      text: "No Referral Data This Week",
-      left: "center",
-    },
-    tooltip: { trigger: "item" },
-    series: [
-      {
-        type: "pie",
-        radius: "65%",
-        data: [{ value: 0, itemStyle: { color: "#ccc" } }],
-      },
-    ],
-  };
+  if (!hasData) return <p role="status">No referral data this week.</p>;
 
   return (
     <div>
-      <ReactEcharts option={hasData ? option : fallbackOption} />
+      <ReactEcharts option={option} />
     </div>
   );
 };

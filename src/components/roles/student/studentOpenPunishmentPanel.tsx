@@ -99,7 +99,7 @@ const StudentOpenPunishmentPanel: React.FC<StudentOpenProps> = ({
   const hasScroll = punishmentData.length + referralData.length > 10;
 
   const renderAssignmentAction = (x: OfficeReferral) => {
-    return <Typography>Principal review — check Level 4 reflections separately</Typography>;
+    return <Typography>Principal review</Typography>;
   };
 
   const renderInfractionAction = (x: TeacherReferral) => {
@@ -116,12 +116,14 @@ const StudentOpenPunishmentPanel: React.FC<StudentOpenProps> = ({
         variant="contained"
         onClick={() => handleAssignmentClick(x)}
       >
-        Start Assignment
+        {x.assignmentWork?.template?.guidedFormatVersion
+          ? (x.assignmentWork.state === "IN_PROGRESS" ? "Continue Guided Assignment" : "Start Guided Assignment")
+          : "Start Assignment"}
       </Button>
     );
   };
 
-  console.log("punishmentData", punishmentData);
+
 
   return (
     <>
@@ -144,7 +146,7 @@ const StudentOpenPunishmentPanel: React.FC<StudentOpenProps> = ({
             fontSize: 18,
           }}
         >
-          Assignments To Complete
+          Open Assignments
         </Typography>
       </div>
 
@@ -163,7 +165,7 @@ const StudentOpenPunishmentPanel: React.FC<StudentOpenProps> = ({
                 style={{
                   width: "10%",
                 }}
-              ></TableCell>
+              >Action</TableCell>
 
               <TableCell
                 className="table-header-cell"
@@ -214,7 +216,7 @@ const StudentOpenPunishmentPanel: React.FC<StudentOpenProps> = ({
                   width: "20%",
                 }}
               >
-                Consequence if not Completed by Tomorrow
+                Consequence if Incomplete Tomorrow
               </TableCell>
             </TableRow>
           </TableHead>
@@ -223,15 +225,7 @@ const StudentOpenPunishmentPanel: React.FC<StudentOpenProps> = ({
               referralData.map((x, key) => (
                 <TableRow key={key.valueOf()}>
                   <TableCell style={{ textAlign: "center" }}>
-                    <Tooltip
-                      title={
-                        x.status === "PENDING"
-                          ? "Waiting For Teacher To Approve"
-                          : "Click to view assignment"
-                      }
-                    >
-                      {renderAssignmentAction(x)}
-                    </Tooltip>
+                    {renderAssignmentAction(x)}
                   </TableCell>
                   <TableCell style={{ fontSize: "1.5rem", color: "#000" }}>
                     Office Referral
@@ -313,7 +307,7 @@ const StudentOpenPunishmentPanel: React.FC<StudentOpenProps> = ({
             ) : (
               <TableRow>
                 <TableCell colSpan={5}>
-                  Great Job, No Assignments are due.
+                  No open teacher or office referrals.
                 </TableCell>
               </TableRow>
             )}

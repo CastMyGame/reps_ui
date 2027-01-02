@@ -1,0 +1,53 @@
+.student-summary, .student-highlights, .student-reports {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.student-summary { padding: 0 2% 20px; background: #f5f7fa; }
+.student-summary section {
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  align-self: stretch;
+  min-width: 0;
+  background: white;
+  border-radius: 8px;
+}
+.student-summary .student-balance, .student-reports section { padding: 16px; text-align: center; }
+.student-balance { display: grid; align-content: center; }
+.student-reports h3 { margin: 0 0 12px; color: #25444c; font-size: 18px; }
+.student-summary .reflection-tasks { margin: 0; }
+@media (min-width: 740px) {
+  .student-highlights { grid-template-columns: minmax(220px, 1fr) minmax(0, 3fr); }
+}
+@media (min-width: 920px) {
+  .student-reports { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.student-summary .shoutouts-table { table-layout: auto; }
+.student-summary .shoutouts-table :is(th, td) {
+  color: #203d45;
+  font-size: 14px;
+  line-height: 1.4;
+  padding: 10px 8px;
+  width: auto !important;
+  vertical-align: middle;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+.student-summary .shoutouts-table :is(td:first-child, th:first-child) { min-width: 112px; }
+.student-summary .shoutouts-table td:nth-child(6) { white-space: nowrap; }
+.student-summary .shoutouts-table :is(button, p) {
+  color: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  text-transform: none;
+  overflow-wrap: normal;
+}
+.student-summary .shoutouts-table button { color: white; }
+.student-summary .student-balance { place-content: center; }
+
+.student-summary .shoutouts-table thead th { overflow-wrap: normal; }
+@media (max-width: 900px) {
+  .student-summary .shoutouts-table :is(th, td) { padding: 8px 4px; font-size: 13px; }
+}

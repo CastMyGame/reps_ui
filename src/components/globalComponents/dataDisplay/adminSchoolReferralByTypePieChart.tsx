@@ -38,22 +38,16 @@ export const AdminSchoolReferralByTypePieChart: React.FC<
     tooltip: {
       trigger: "item",
     },
-    legend: {
-      orient: "vertical",
-      align: "auto",
-      left: "left",
-      top: "10%",
-    },
+    legend: { bottom: 4, left: 8, right: 8, itemWidth: 14, itemGap: 7 },
     series: [
       {
         type: "pie",
+        bottom: 70,
         stillShowZeroSum: false,
-        left: "20%",
-        bottom: "15%",
         label: {
           show: false,
         },
-        radius: "70%",
+        radius: "78%",
         data: [
           {
             value: shoutOutWeek,
@@ -95,25 +89,12 @@ export const AdminSchoolReferralByTypePieChart: React.FC<
     ],
   };
 
-  const fallbackOption = {
-    title: {
-      text: "No Referral Data This Week",
-      left: "center",
-    },
-    tooltip: { trigger: "item" },
-    series: [
-      {
-        type: "pie",
-        radius: "65%",
-        data: [{ value: 0, itemStyle: { color: "#ccc" } }],
-      },
-    ],
-  };
+  if (!hasData) return <p role="status">No referral data this week.</p>;
 
   return (
     <ReactEcharts
-      style={{ height: "40vh", width: "100%" }}
-      option={hasData ? option : fallbackOption}
+      style={{ height: "340px", width: "100%" }}
+      option={option}
     />
   );
 };

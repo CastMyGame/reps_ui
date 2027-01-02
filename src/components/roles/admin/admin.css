@@ -295,3 +295,44 @@
   color: #333 !important;
   text-decoration: black;
 }
+
+.admin-overview-wrapper .section-content {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 405px), 1fr));
+  height: auto;
+  padding: 14px;
+  gap: 14px;
+  align-items: stretch;
+}
+.admin-overview-wrapper .section-third {
+  min-width: 0;
+  max-height: none;
+  overflow: visible;
+  align-items: stretch;
+  background: white;
+  border-radius: 8px;
+  padding: 12px;
+}
+.admin-overview-wrapper .section-third > h3 {
+  font-size: 18px;
+  color: #25444c;
+  text-align: center;
+  margin: 4px 0 14px;
+}
+.admin-overview-wrapper .clickable-card { width: 100%; min-width: 0; }
+.admin-overview-wrapper .ag-center-cols-viewport { min-height: 0; }
+
+.admin-overview-wrapper .shoutouts-table :is(th, td) {
+  width: auto !important;
+  color: #203d45;
+  font-size: 15px;
+  line-height: 1.4;
+  padding: 10px;
+}
+.admin-overview-wrapper .shoutouts-table button {
+  min-width: 128px;
+  font-size: 14px;
+  text-transform: none;
+  word-break: normal;
+}
+.admin-overview-wrapper .section-third > p { text-align: center; padding: 20px; }

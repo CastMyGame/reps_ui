@@ -65,6 +65,7 @@ export const ZoomableCard: React.FC<ZoomableCardProps> = ({
   const closeZoom = () => setIsZoomed(false);
 
   const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget) return;
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       openZoom();
@@ -84,7 +85,9 @@ export const ZoomableCard: React.FC<ZoomableCardProps> = ({
         className={`clickable-card ${className}`}
         role="button"
         tabIndex={0}
-        onClickCapture={openZoom}
+        onClickCapture={event => {
+          if (!(event.target as Element).closest("button, a")) openZoom();
+        }}
         onKeyDown={handleKeyDown}
       >
         {children}

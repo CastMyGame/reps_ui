@@ -31,13 +31,16 @@ const TeacherManagedReferralByLevelByWeek: React.FC<
       trigger: "item",
     },
     legend: {
+      left: 6, right: 36,
+      itemGap: 7, itemWidth: 14,
       show: true,
       orient: "horizontal",
       top: "top",
     },
     grid: {
-      left: "3%",
-      right: "4%",
+      top: 105,
+      left: 32,
+      right: 48,
       bottom: "8%",
       containLabel: true,
     },
@@ -47,6 +50,7 @@ const TeacherManagedReferralByLevelByWeek: React.FC<
       },
     },
     xAxis: {
+      axisLabel: { hideOverlap: true },
       type: "category",
       boundaryGap: true,
       show: false,
@@ -91,7 +95,7 @@ const TeacherManagedReferralByLevelByWeek: React.FC<
   };
 
   return (
-    <div style={{ height: "calc(50vh - 20px)", width: "100%", overflow: "auto" }}>
+    <div style={{ height: "340px", width: "100%" }}>
       <ReactEcharts
         option={option}
         style={{ width: "100%", height: "100%" }}

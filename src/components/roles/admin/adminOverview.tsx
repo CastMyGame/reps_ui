@@ -36,12 +36,6 @@ const AdminOverviewPanel: React.FC<AdminOverviewProps> = ({ adminDto }) => {
 
   return (
     <div className="admin-overview-wrapper">
-      <div className="teacher-overview-first">
-        <div className="custom-card">
-          <ShoutOuts data={adminDto} />
-        </div>
-      </div>
-
       {adminDto.officeReferrals.length > 0 && (
         <div className="teacher-overview-first">
           <div className="custom-card">
@@ -50,10 +44,17 @@ const AdminOverviewPanel: React.FC<AdminOverviewProps> = ({ adminDto }) => {
         </div>
       )}
 
+      <div className="teacher-overview-first">
+        <div className="custom-card">
+          <ShoutOuts data={adminDto} />
+        </div>
+      </div>
+
       <div className="section-container">
-        <div className="section-header">Week At a Glance</div>
+        <div className="section-header">Week at a Glance</div>
         <div className="section-content">
           <div className="section-third">
+            <h3>School Referrals by Type</h3>
             <ZoomableCard title="School Referrals by Type">
               <AdminSchoolReferralByTypePieChart
                 writeUpResponse={adminDto?.writeUpResponse || []}
@@ -65,6 +66,7 @@ const AdminOverviewPanel: React.FC<AdminOverviewProps> = ({ adminDto }) => {
           </div>
 
           <div className="section-third">
+            <h3>Teacher Referrals by Type</h3>
             <ZoomableCard title="Teacher Referrals by Type">
               <AdminTeacherReferralByTypePieChart
                 writeUpResponse={adminDto.punishmentResponse}
@@ -73,6 +75,7 @@ const AdminOverviewPanel: React.FC<AdminOverviewProps> = ({ adminDto }) => {
           </div>
 
           <div className="section-third">
+            <h3>Infractions Over Time (Last 7 Days)</h3>
             <ZoomableCard title="Infractions Over Time (Last 7 Days)">
               <TeacherInfractionOverPeriodBarChart
                 data={weeklyDataIncSOBxConcern}
@@ -84,6 +87,7 @@ const AdminOverviewPanel: React.FC<AdminOverviewProps> = ({ adminDto }) => {
         <div className="section-header">Coaching Information</div>
         <div className="section-content">
           <div className="section-third">
+            <h3>Incidents by Teacher</h3>
             <ZoomableCard title="Incidents by Teacher">
               <IncidentByTeacherPieChart
                 writeUpResponse={adminDto.writeUpResponse}
@@ -96,23 +100,27 @@ const AdminOverviewPanel: React.FC<AdminOverviewProps> = ({ adminDto }) => {
 
           <div className="section-third">
             {adminDto.teachers && (
-              <ZoomableCard title="Teacher Ratios (Top & Bottom)">
-                <>
-                  <Top5TeacherRatioTable
-                    punishmentResponse={adminDto.punishmentResponse}
-                    teachers={adminDto.teachers}
-                  />
-                  <br />
-                  <Bottom4PositiveTeacherTable
-                    punishmentResponse={adminDto.punishmentResponse}
-                    teachers={adminDto.teachers}
-                  />
-                </>
-              </ZoomableCard>
+              <>
+                <h3>Teacher Ratios (Top & Bottom)</h3>
+                <ZoomableCard title="Teacher Ratios (Top & Bottom)">
+                  <>
+                    <Top5TeacherRatioTable
+                      punishmentResponse={adminDto.punishmentResponse}
+                      teachers={adminDto.teachers}
+                    />
+                    <br />
+                    <Bottom4PositiveTeacherTable
+                      punishmentResponse={adminDto.punishmentResponse}
+                      teachers={adminDto.teachers}
+                    />
+                  </>
+                </ZoomableCard>
+              </>
             )}
           </div>
 
           <div className="section-third">
+            <h3>Worst Classes</h3>
             <ZoomableCard title="Worst Classes">
               <WorseClassTable
                 punishmentResponse={adminDto.punishmentResponse}
@@ -126,6 +134,7 @@ const AdminOverviewPanel: React.FC<AdminOverviewProps> = ({ adminDto }) => {
         <div className="section-header">Longitudinal Reports</div>
         <div className="section-content">
           <div className="section-third">
+            <h3>Total Referrals by Week</h3>
             <ZoomableCard title="Total Referrals by Week">
               <TotalReferralByWeek
                 punishmentResponse={adminDto.punishmentResponse}
@@ -135,6 +144,7 @@ const AdminOverviewPanel: React.FC<AdminOverviewProps> = ({ adminDto }) => {
           </div>
 
           <div className="section-third">
+            <h3>Teacher Managed Referrals by Level</h3>
             <ZoomableCard title="Teacher Managed Referrals by Level">
               <TeacherManagedReferralByLevelByWeek
                 punishmentResponse={adminDto.punishmentResponse}
@@ -143,6 +153,7 @@ const AdminOverviewPanel: React.FC<AdminOverviewProps> = ({ adminDto }) => {
           </div>
 
           <div className="section-third">
+            <h3>Referrals by Behavior</h3>
             <ZoomableCard title="Referrals by Behavior">
               <ReferralByBehavior data={adminDto.punishmentResponse} />
             </ZoomableCard>

@@ -22,3 +22,9 @@ test("counts a Shout Out and each concern separately from disciplinary referrals
   expect(screen.getByText("Academic Concern: 1")).toBeInTheDocument();
   expect(screen.getByText("Teacher Referrals: 1")).toBeInTheDocument();
 });
+
+test("empty history has no chart slices", () => {
+  render(<StudentReferralsPieChart data={[]} />);
+  expect(screen.getByRole("status")).toHaveTextContent("No referrals to display yet");
+  expect(screen.queryByRole("list")).not.toBeInTheDocument();
+});

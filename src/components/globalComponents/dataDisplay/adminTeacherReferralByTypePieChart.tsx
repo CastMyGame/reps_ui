@@ -51,21 +51,16 @@ export const AdminTeacherReferralByTypePieChart: React.FC<
     tooltip: {
       trigger: "item",
     },
-    legend: {
-      orient: "vertical",
-      align: "auto",
-      left: "left",
-      top: "10%",
-    },
+    legend: { bottom: 4, left: 8, right: 8, itemWidth: 14, itemGap: 7 },
     series: [
       {
         type: "pie",
+        bottom: 115,
         stillShowZeroSum: false,
-        left: "30%",
         label: {
           show: false,
         },
-        radius: "70%",
+        radius: "78%",
         data: [
           {
             value: unauthorizedDeviceData,
@@ -135,7 +130,10 @@ export const AdminTeacherReferralByTypePieChart: React.FC<
     ],
   };
 
+  if (!option.series[0].data.some(item => item.value > 0)) {
+    return <p role="status">No teacher referrals this week.</p>;
+  }
   return (
-    <ReactEcharts style={{ height: "40vh", width: "100%" }} option={option} />
+    <ReactEcharts style={{ height: "340px", width: "100%" }} option={option} />
   );
 };

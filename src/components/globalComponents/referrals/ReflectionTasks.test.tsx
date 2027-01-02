@@ -13,8 +13,10 @@ test("only active submissions count and closed exceptions are confined to histor
     path.includes("?history") ? [task] : [task,
       {...task,punishmentId:"2",officeStatus:"OPEN",state:"COMPLETED",studentEmail:"approved@example.test"},
       {...task,punishmentId:"3",officeStatus:"OPEN",studentEmail:"ready@example.test"}] }));
-  render(<ReflectionTasks />);
+  const count = jest.fn();
+  render(<ReflectionTasks onCount={count} />);
   expect(await screen.findByText(/1 to review/)).toBeVisible();
+  expect(count).toHaveBeenCalledWith(1);
   expect(screen.queryByText(/old@example/)).toBeNull();
   expect(screen.getAllByRole("article")[0]).toHaveTextContent("ready@example");
   expect(screen.getByText(/Awaiting administrator closure/)).toBeVisible();

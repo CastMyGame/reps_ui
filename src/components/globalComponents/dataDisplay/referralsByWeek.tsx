@@ -160,6 +160,8 @@ export const TotalReferralByWeek: React.FC<TotalReferralProps> = ({
       trigger: "axis",
     },
     legend: {
+      left: 6, right: 36,
+      itemGap: 7, itemWidth: 14,
       data: [
         "Behavioral Concern",
         "Academic Concern",
@@ -169,13 +171,15 @@ export const TotalReferralByWeek: React.FC<TotalReferralProps> = ({
       ],
     },
     grid: {
-      left: "3%",
-      right: "4%",
+      top: 105,
+      left: 32,
+      right: 48,
       bottom: "8%",
       containLabel: true,
     },
     toolbox: null,
     xAxis: {
+      axisLabel: { hideOverlap: true },
       type: "category",
       boundaryGap: false,
       inverse: true,
@@ -191,13 +195,11 @@ export const TotalReferralByWeek: React.FC<TotalReferralProps> = ({
     <div
       style={{
         width: "100%", // Makes the chart fit the container's width
-        height: "calc(50vh - 20px)", // Set a fixed height or use a percentage value (e.g., "50%")
-        overflow: "auto", // Prevents overflow of the chart
       }}
     >
       <ReactEcharts
         option={option}
-        style={{ width: "100%", height: "100%" }}
+        style={{ width: "100%", height: "340px" }}
         opts={{ renderer: "canvas" }}
       />
       <div
